@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montador de Cartas — ABC CRED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+ --deep:#144E63; --brand:#2E8AAB; --brand-l:#5AAAC6; --orange:#E8721C;
+ --ink:#0E1A20; --muted:#5A6B73; --rule:#D3DDE1; --paper:#F1F5F6; --panel:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;
+ font-size:15px;line-height:1.5}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+/* ---------- topo ---------- */
+.top{background:var(--deep);color:#fff;padding:14px 20px}
+.top-in{max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;
+ align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:21px;letter-spacing:.14em}
+.logo em{font-style:normal;color:var(--brand-l)}
+.logo small{display:block;font-size:9px;letter-spacing:.3em;font-weight:500;
+ color:#9CC6D6;margin-top:1px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;font-size:12px}
+.chip{background:rgba(255,255,255,.12);padding:5px 11px;border-radius:99px}
+.chip b{font-family:'IBM Plex Mono';font-weight:600}
+
+.wrap{max-width:1080px;margin:0 auto;padding:22px 20px 70px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+ margin:0 0 12px;font-weight:600}
+
+/* ---------- painel de busca ---------- */
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px}
+label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+ color:var(--muted);font-weight:600;margin-bottom:5px}
+input{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:7px;
+ background:#F8FAFB;font-family:'IBM Plex Mono';font-size:16px;color:var(--ink)}
+input.txt{font-family:'Archivo';font-size:15px}
+input:focus{outline:2px solid var(--brand);outline-offset:-1px;background:#fff}
+.hint{font-size:11px;color:var(--muted);margin-top:4px}
+.btn{padding:12px 26px;background:var(--orange);color:#fff;border:0;border-radius:7px;
+ font-family:'Archivo';font-size:15px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.row{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--brand);font-family:'Archivo';font-size:13px;
+ cursor:pointer;text-decoration:underline;padding:0}
+
+/* ---------- upload ---------- */
+#up{display:none;margin-top:14px}
+.drop{border:2px dashed var(--rule);border-radius:9px;padding:26px;text-align:center;
+ background:#F8FAFB;cursor:pointer;transition:.15s}
+.drop.on{border-color:var(--orange);background:#FDF3EA}
+.drop strong{display:block;color:var(--deep)}
+.drop span{font-size:12px;color:var(--muted)}
+.log{margin-top:10px;font-size:12.5px}
+.log div{padding:5px 0;border-bottom:1px solid var(--rule)}
+.ok{color:#1B7A4B}.err{color:#B23A18}
+
+.admbox{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.admlist{display:flex;flex-wrap:wrap;gap:6px;max-height:118px;overflow-y:auto;
+ padding:2px 0 4px}
+.adm-t{padding:6px 12px;border:1px solid var(--rule);border-radius:99px;background:#fff;
+ font-family:'Archivo';font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.adm-t:hover{border-color:var(--brand)}
+.adm-t.on{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:600}
+.adm-t b{font-family:'IBM Plex Mono';font-weight:500;opacity:.62;margin-left:5px;font-size:11px}
+#admPeek{margin-top:10px}
+.peek tr.pk{cursor:pointer}
+.peek tr.pk:hover td{background:#F4F7F8}
+.peek tr.pk.sel td{background:#FDF3EA}
+.bx{display:inline-flex;width:15px;height:15px;border:1px solid var(--rule);border-radius:3px;
+ margin-right:8px;vertical-align:-2px;align-items:center;justify-content:center;
+ font-size:10px;color:#fff;background:#fff}
+.peek tr.pk.sel .bx{background:var(--orange);border-color:var(--orange)}
+.manbar{margin-top:16px;padding:13px 16px;background:var(--deep);color:#fff;
+ border-radius:9px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.manbar .mi span{display:block;font-size:10.5px;text-transform:uppercase;
+ letter-spacing:.08em;color:#9DC3D2}
+.manbar .mi b{font-family:'IBM Plex Mono';font-size:19px;font-weight:600}
+.manbar .mb{margin-left:auto;display:flex;gap:12px;align-items:center}
+.btn.sm{padding:9px 18px;font-size:14px}
+.manbar .lk{color:#9DC3D2}
+.mw{margin-top:8px;padding:10px 13px;background:#FDF3EA;border-left:3px solid var(--orange);
+ font-size:13px;border-radius:0 6px 6px 0}
+.peek{border:1px solid var(--rule);border-radius:9px;overflow:hidden}
+.peek-h{background:var(--paper);padding:9px 13px;font-size:12.5px;color:var(--deep);
+ font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.peek-h span{font-weight:400;color:var(--muted);font-family:'IBM Plex Mono';font-size:11.5px}
+.peek-b{max-height:190px;overflow-y:auto}
+.peek table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono';font-size:12px}
+.peek th{position:sticky;top:0;background:#fff;text-align:right;font-size:9px;
+ text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:7px 13px;
+ border-bottom:1px solid var(--rule)}
+.peek td{text-align:right;padding:7px 13px;border-bottom:1px solid #EDF2F3}
+.peek th:first-child,.peek td:first-child{text-align:left}
+.peek tr:last-child td{border-bottom:0}
+.peek .fz{color:var(--muted);font-size:11px}
+.admacts{display:flex;gap:14px;align-items:center;margin-top:7px}
+.lk{background:none;border:0;color:var(--brand);font-family:'Archivo';font-size:12.5px;
+ cursor:pointer;text-decoration:underline;padding:0}
+.admcount{font-size:12px;color:var(--muted);margin-left:auto}
+.wp{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.wprow{display:flex;gap:8px;margin-bottom:8px}
+.wprow input{flex:1}
+textarea{width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:7px;
+ background:#F8FAFB;font-family:'IBM Plex Mono';font-size:13px;color:var(--ink);resize:vertical}
+textarea:focus{outline:2px solid var(--brand);outline-offset:-1px;background:#fff}
+.warn{margin-top:14px;padding:11px 13px;background:#FDF3EA;border-left:3px solid var(--orange);
+ font-size:13.5px;border-radius:0 6px 6px 0}
+
+/* ---------- resultados ---------- */
+.cnt{margin:26px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+ color:var(--muted);font-weight:600}
+.prop{background:var(--panel);border:1px solid var(--rule);border-radius:10px;
+ margin-bottom:14px;overflow:hidden}
+.ph{display:flex;justify-content:space-between;gap:16px;padding:16px 18px 12px;flex-wrap:wrap}
+.rk{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+ font-weight:600}
+.big{font-family:'IBM Plex Mono';font-size:24px;font-weight:600;color:var(--deep);
+ margin-top:2px}
+.side{font-family:'IBM Plex Mono';font-size:12.5px;color:var(--muted);text-align:right}
+.side b{color:var(--orange)}
+.tx{color:var(--brand);font-weight:600}
+
+.bar{display:flex;height:26px;margin:0 18px;background:#E3EBEE;border-radius:4px;
+ overflow:hidden;position:relative}
+.seg{border-right:2px solid #fff;display:flex;align-items:center;justify-content:center}
+.seg span{font-family:'IBM Plex Mono';font-size:10px;color:#fff;font-weight:500;
+ white-space:nowrap;padding:0 4px}
+.tg{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.bf{margin:7px 18px 12px;font-family:'IBM Plex Mono';font-size:11px;color:var(--muted)}
+
+table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono';font-size:12.5px}
+th{background:#F4F7F8;text-align:right;font-size:9.5px;text-transform:uppercase;
+ letter-spacing:.07em;color:var(--muted);padding:8px 18px;border-top:1px solid var(--rule);
+ border-bottom:1px solid var(--rule)}
+td{text-align:right;padding:9px 18px;border-bottom:1px solid #EDF2F3}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.nm{font-family:'Archivo';font-weight:600}
+.cd{color:var(--muted);font-size:11px}
+.fnm{display:block;font-family:'Archivo';font-size:10.5px;color:var(--muted);
+ margin-left:15px;margin-top:1px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px}
+.acts{padding:11px 18px 15px;border-top:1px solid var(--rule);text-align:right;
+ display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.gh{padding:9px 16px;background:transparent;color:var(--deep);border:1px solid var(--rule);
+ border-radius:6px;font-family:'Archivo';font-size:13px;cursor:pointer}
+.gh:hover{background:var(--deep);color:#fff;border-color:var(--deep)}
+.gh.p{border-color:var(--orange);color:var(--orange)}
+.gh.p:hover{background:var(--orange);color:#fff}
+
+.empty{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:26px}
+.empty h3{margin:0 0 8px;font-size:18px;color:var(--deep)}
+.empty p{margin:0 0 6px;color:var(--muted);font-size:14px}
+.empty p.faixa{background:var(--paper);padding:11px 14px;border-radius:7px;
+ color:var(--ink);margin:10px 0}
+.empty p.faixa strong{font-family:'IBM Plex Mono';color:var(--deep)}
+footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--rule);
+ font-size:12px;color:var(--muted)}
+@media(max-width:620px){
+  .big{font-size:20px} .side{text-align:left}
+  th,td{padding-left:12px;padding-right:12px;font-size:11.5px}
+  .acts{justify-content:stretch} .acts button{flex:1}
+}
+
+/* ---------- documento (overlay) ---------- */
+#folha{display:none;position:fixed;inset:0;background:#fff;z-index:99;overflow-y:auto;
+ -webkit-overflow-scrolling:touch}
+#folha.on{display:block}
+.doc{max-width:760px;margin:0 auto;padding:20px 22px 60px}
+.tb{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--rule);
+ padding:12px 22px;display:flex;gap:9px;justify-content:flex-end;z-index:2}
+.tb button{padding:10px 18px;border-radius:7px;font-family:'Archivo';font-size:14px;
+ cursor:pointer;border:1px solid var(--rule);background:#fff;color:var(--deep)}
+.tb .pr{background:var(--orange);color:#fff;border-color:var(--orange);font-weight:600}
+.tip{font-size:12px;color:var(--muted);padding:0 22px 4px;text-align:right}
+
+.fh{display:flex;justify-content:space-between;align-items:flex-end;
+ border-bottom:3px solid var(--deep);padding-bottom:9px}
+.fm{font-size:22px;font-weight:700;letter-spacing:.11em;color:var(--deep)}
+.fs{font-size:9px;color:var(--muted);letter-spacing:.18em}
+.fd{font-family:'IBM Plex Mono';font-size:12px;color:var(--muted)}
+.ft{font-size:19px;font-weight:600;margin:22px 0 12px;color:var(--deep)}
+.fp{font-size:14px;margin:12px 0}
+.fb{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 18px}
+.fb.fb3{grid-template-columns:repeat(3,1fr)}
+.fb>div{border:1px solid var(--rule);border-radius:6px;padding:9px 11px}
+.fb span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;
+ color:var(--muted);margin-bottom:2px}
+.fb strong{font-family:'IBM Plex Mono';font-size:16px;color:var(--deep)}
+.fT{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono';font-size:13px}
+.fT th{background:var(--paper);text-align:right;padding:7px 9px;font-size:9.5px;
+ text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--rule);color:var(--muted)}
+.fT td{text-align:right;padding:7px 9px;border:1px solid var(--rule)}
+.fT th:first-child,.fT td:first-child{text-align:left}
+.fTt td{font-weight:600;background:var(--paper)}
+.fE{width:100%;max-width:420px;margin-bottom:4px}
+.fE td:first-child{font-family:'Archivo';font-size:13px}
+.fpe{margin-top:24px;padding-top:11px;border-top:1px solid var(--rule);
+ font-size:11px;color:var(--muted);line-height:1.5}
+.fpe p{margin:0 0 4px}
+.int{background:#FDF3EA;border:1px solid var(--orange);padding:8px 11px;border-radius:6px;
+ font-size:13px;color:#8A4208;margin-bottom:13px}
+@media(max-width:620px){
+ .fb{grid-template-columns:repeat(2,1fr)} .fT{font-size:11.5px}
+ .fT th,.fT td{padding:6px 6px} .doc{padding:16px 14px 50px}
+ .tb{padding:10px 14px} .tip{padding:0 14px 4px}
+}
+@media print{
+ body{background:#fff}
+ .top,.wrap,.tb,.tip{display:none!important}
+ #folha{position:static;overflow:visible;display:block!important}
+ .doc{max-width:none;padding:0;font-size:11pt}
+ .fb strong{font-size:13pt} .fT{font-size:10pt} .fpe{font-size:8pt}
+ .fT{page-break-inside:avoid}
+}
+</style></head><body>
+
+<div class="top"><div class="top-in">
+ <div class="logo">ABC<em>·</em>CRED<small>ESPECIALISTA EM CRÉDITO</small></div>
+ <div class="chips">
+  <div class="chip">Montador de cartas — acesso parceiro</div>
+  <div class="chip"><b id="cCotas">0</b> cotas</div>
+ </div>
+</div></div>
+
+<div class="wrap">
+
+<h2>O que o cliente precisa</h2>
+<div class="card">
+ <div class="grid">
+  <div><label for="cred">Crédito desejado</label>
+   <input id="cred" inputmode="numeric" value="500.000">
+   <div class="hint">quanto ele quer receber</div></div>
+  <div><label for="ent">Entrada disponível</label>
+   <input id="ent" inputmode="numeric" value="200.000">
+   <div class="hint">quanto ele tem em caixa</div></div>
+  <div><label for="com">Sua comissão</label>
+   <input id="com" inputmode="decimal" value="3">
+   <div class="hint">% sobre o crédito</div></div>
+  <div><label for="par">Parcela máxima</label>
+   <input id="par" inputmode="numeric" placeholder="sem limite">
+   <div class="hint">opcional</div></div>
+  <div><label for="cli">Nome do cliente</label>
+   <input id="cli" class="txt" placeholder="opcional">
+   <div class="hint">aparece na proposta</div></div>
+ </div>
+ <div class="admbox">
+  <label>Administradoras <span style="text-transform:none;font-weight:400">— nenhuma marcada = todas</span></label>
+  <div class="admlist" id="admList"></div>
+  <div id="admPeek"></div>
+  <div class="admacts">
+   <button class="lk" id="admAll">marcar todas</button>
+   <button class="lk" id="admNone">limpar</button>
+   <span class="admcount" id="admCount"></span>
+  </div>
+ </div>
+ <div class="row">
+  <button class="btn" id="go">Montar proposta</button>
+ </div>
+ <div id="note"></div>
+
+</div>
+</div>
+
+<div id="manual"></div>
+<div class="cnt" id="rc0"></div>
+<div id="out"></div>
+<div id="folha"><div class="tb"><button onclick="fechar()">Fechar</button><button class="pr" id="btnPdf">Baixar PDF</button><button onclick="window.print()">Imprimir</button></div><div class="tip" id="tip"></div><div class="doc" id="doc"></div></div>
+
+<footer>
+ Os valores de custo e sua comissão aparecem só nesta tela — nunca saem
+ na proposta do cliente.
+ Confirme a disponibilidade de cada cota antes de apresentar.
+</footer>
+</div>
+
+<script>
+let COTAS = [{"forn":"","cod":"C0001","adm":"BANRISUL","c":238000.0,"e":79900.0,"sched":[[162,1492.77]]},{"forn":"","cod":"C0002","adm":"BANRISUL","c":325000.0,"e":139900.0,"sched":[[105,2281.77]]},{"forn":"","cod":"C0003","adm":"BANRISUL","c":413250.0,"e":245750.0,"sched":[[50,3771.0]]},{"forn":"","cod":"C0004","adm":"BANRISUL","c":464900.0,"e":179900.0,"sched":[[59,5958.13]]},{"forn":"","cod":"C0005","adm":"BB","c":83086.0,"e":38990.0,"sched":[[202,383.5]]},{"forn":"","cod":"C0006","adm":"BB","c":113000.0,"e":45990.0,"sched":[[174,712.0]]},{"forn":"","cod":"C0007","adm":"BB","c":117350.0,"e":46190.0,"sched":[[173,718.0]]},{"forn":"","cod":"C0008","adm":"BB","c":120445.0,"e":56690.0,"sched":[[43,1670.5]]},{"forn":"","cod":"C0009","adm":"BB","c":160400.0,"e":68190.0,"sched":[[43,2652.0]]},{"forn":"","cod":"C0010","adm":"BB","c":174350.0,"e":122590.0,"sched":[[76,769.0]]},{"forn":"","cod":"C0011","adm":"BRADESCO","c":72000.0,"e":33785.0,"sched":[[181,484.0]]},{"forn":"","cod":"C0012","adm":"BRADESCO","c":81000.0,"e":33990.0,"sched":[[181,559.0]]},{"forn":"","cod":"C0013","adm":"BRADESCO","c":84900.0,"e":33990.0,"sched":[[141,731.0]]},{"forn":"","cod":"C0014","adm":"BRADESCO","c":100000.0,"e":48990.0,"sched":[[175,711.0]]},{"forn":"","cod":"C0015","adm":"BRADESCO","c":102600.0,"e":49990.0,"sched":[[174,727.0]]},{"forn":"","cod":"C0016","adm":"BRADESCO","c":103000.0,"e":50990.0,"sched":[[168,716.0]]},{"forn":"","cod":"C0017","adm":"BRADESCO","c":104000.0,"e":48990.0,"sched":[[165,759.0]]},{"forn":"","cod":"C0018","adm":"BRADESCO","c":104530.0,"e":48990.0,"sched":[[144,734.0]]},{"forn":"","cod":"C0019","adm":"BRADESCO","c":106000.0,"e":43990.0,"sched":[[172,754.0]]},{"forn":"","cod":"C0020","adm":"BRADESCO","c":108000.0,"e":39500.0,"sched":[[161,766.0]]},{"forn":"","cod":"C0021","adm":"BRADESCO","c":110000.0,"e":46990.0,"sched":[[168,788.0]]},{"forn":"","cod":"C0022","adm":"BRADESCO","c":112000.0,"e":50790.0,"sched":[[126,657.0]]},{"forn":"","cod":"C0023","adm":"BRADESCO","c":114000.0,"e":53990.0,"sched":[[159,743.0]]},{"forn":"","cod":"C0024","adm":"BRADESCO","c":117350.0,"e":48990.0,"sched":[[148,955.0]]},{"forn":"","cod":"C0025","adm":"BRADESCO","c":118055.0,"e":50990.0,"sched":[[123,898.0]]},{"forn":"","cod":"C0026","adm":"BRADESCO","c":118798.0,"e":47990.0,"sched":[[165,970.0]]},{"forn":"","cod":"C0027","adm":"BRADESCO","c":128000.0,"e":76390.0,"sched":[[125,773.0]]},{"forn":"","cod":"C0028","adm":"BRADESCO","c":128480.0,"e":56000.0,"sched":[[149,761.0]]},{"forn":"","cod":"C0029","adm":"BRADESCO","c":129300.0,"e":53990.0,"sched":[[148,973.0]]},{"forn":"","cod":"C0030","adm":"BRADESCO","c":129850.0,"e":55990.0,"sched":[[132,1133.0]]},{"forn":"","cod":"C0031","adm":"BRADESCO","c":138500.0,"e":63990.0,"sched":[[146,625.5]]},{"forn":"","cod":"C0032","adm":"BRADESCO","c":142500.0,"e":60990.0,"sched":[[143,1031.0]]},{"forn":"","cod":"C0033","adm":"BRADESCO","c":143242.5,"e":57590.0,"sched":[[135,1135.0]]},{"forn":"","cod":"C0034","adm":"BRADESCO","c":143500.0,"e":58990.0,"sched":[[170,1020.0]]},{"forn":"","cod":"C0035","adm":"BRADESCO","c":147000.0,"e":65000.0,"sched":[[132,1049.0]]},{"forn":"","cod":"C0036","adm":"BRADESCO","c":147000.0,"e":63990.0,"sched":[[132,1050.0]]},{"forn":"","cod":"C0037","adm":"BRADESCO","c":152000.0,"e":70190.0,"sched":[[124,1207.0]]},{"forn":"","cod":"C0038","adm":"BRADESCO","c":153000.0,"e":56990.0,"sched":[[158,1069.0]]},{"forn":"","cod":"C0039","adm":"BRADESCO","c":156000.0,"e":79990.0,"sched":[[146,1064.0]]},{"forn":"","cod":"C0040","adm":"BRADESCO","c":159000.0,"e":74800.0,"sched":[[152,1131.0]]},{"forn":"","cod":"C0041","adm":"BRADESCO","c":178500.0,"e":85435.0,"sched":[[138,1335.0]]},{"forn":"","cod":"C0042","adm":"BRADESCO","c":180000.0,"e":91990.0,"sched":[[137,1335.0]]},{"forn":"","cod":"C0043","adm":"BRADESCO","c":180000.0,"e":77990.0,"sched":[[173,1286.0]]},{"forn":"","cod":"C0044","adm":"BRADESCO","c":181000.0,"e":79990.0,"sched":[[153,1329.0]]},{"forn":"","cod":"C0045","adm":"BRADESCO","c":190000.0,"e":83990.0,"sched":[[188,1275.0]]},{"forn":"","cod":"C0046","adm":"BRADESCO","c":201000.0,"e":99990.0,"sched":[[135,1485.0]]},{"forn":"","cod":"C0047","adm":"BRADESCO","c":209000.0,"e":102930.0,"sched":[[162,1483.0]]},{"forn":"","cod":"C0048","adm":"BRADESCO","c":210000.0,"e":100990.0,"sched":[[161,1483.0]]},{"forn":"","cod":"C0049","adm":"BRADESCO","c":210000.0,"e":91990.0,"sched":[[171,1500.0]]},{"forn":"","cod":"C0050","adm":"BRADESCO","c":232179.5,"e":99990.0,"sched":[[126,2232.0]]},{"forn":"","cod":"C0051","adm":"BRADESCO","c":232800.0,"e":98990.0,"sched":[[125,2108.0]]},{"forn":"","cod":"C0052","adm":"BRADESCO","c":242000.0,"e":95990.0,"sched":[[121,2325.0]]},{"forn":"","cod":"C0053","adm":"BRADESCO","c":330796.0,"e":144690.0,"sched":[[165,2164.0]]},{"forn":"","cod":"C0054","adm":"BRADESCO","c":330796.0,"e":162200.0,"sched":[[165,2165.0]]},{"forn":"","cod":"C0055","adm":"BRADESCO","c":332000.0,"e":162190.0,"sched":[[105,2445.0]]},{"forn":"","cod":"C0056","adm":"BRADESCO","c":357000.0,"e":196990.0,"sched":[[100,2308.5]]},{"forn":"","cod":"C0057","adm":"BRADESCO","c":363000.0,"e":135000.0,"sched":[[99,3495.0]]},{"forn":"","cod":"C0058","adm":"BRADESCO","c":365000.0,"e":162190.0,"sched":[[99,3366.0]]},{"forn":"","cod":"C0059","adm":"BRADESCO","c":365000.0,"e":158190.0,"sched":[[99,3461.0]]},{"forn":"","cod":"C0060","adm":"BRADESCO","c":367500.0,"e":182990.0,"sched":[[99,3304.0]]},{"forn":"","cod":"C0061","adm":"BRADESCO","c":475000.0,"e":214390.0,"sched":[[123,4438.0]]},{"forn":"","cod":"C0062","adm":"BRADESCO","c":508000.0,"e":242190.0,"sched":[[106,4015.0]]},{"forn":"","cod":"C0063","adm":"BRADESCO","c":633000.0,"e":220990.0,"sched":[[99,6859.0]]},{"forn":"","cod":"C0064","adm":"BRADESCO","c":635000.0,"e":256990.0,"sched":[[175,4012.0]]},{"forn":"","cod":"C0065","adm":"BRADESCO","c":700000.0,"e":319190.0,"sched":[[101,5944.0]]},{"forn":"","cod":"C0066","adm":"BRADESCO","c":1020000.0,"e":483990.0,"sched":[[169,5100.0]]},{"forn":"","cod":"C0067","adm":"BRADESCO","c":1055000.0,"e":518690.0,"sched":[[101,8252.0]]},{"forn":"","cod":"C0068","adm":"BRADESCO","c":1100700.0,"e":412650.0,"sched":[[84,11430.0]]},{"forn":"","cod":"C0069","adm":"BRADESCO","c":1420000.0,"e":674190.0,"sched":[[100,11712.0]]},{"forn":"","cod":"C0070","adm":"BRADESCO","c":1786000.0,"e":844190.0,"sched":[[100,15078.0]]},{"forn":"","cod":"C0071","adm":"BRADESCO","c":2130000.0,"e":1020990.0,"sched":[[107,17147.0]]},{"forn":"","cod":"C0072","adm":"CAIXA","c":53086.0,"e":23790.0,"sched":[[180,342.0]]},{"forn":"","cod":"C0073","adm":"CAIXA","c":105188.0,"e":45190.0,"sched":[[184,659.0]]},{"forn":"","cod":"C0074","adm":"CAIXA","c":122000.0,"e":53525.0,"sched":[[147,776.0]]},{"forn":"","cod":"C0075","adm":"CAIXA","c":140250.0,"e":68470.0,"sched":[[171,635.0]]},{"forn":"","cod":"C0076","adm":"CAIXA","c":173000.0,"e":67190.0,"sched":[[172,1129.0]]},{"forn":"","cod":"C0077","adm":"CAIXA","c":178000.0,"e":74000.0,"sched":[[175,1039.0]]},{"forn":"","cod":"C0078","adm":"CAIXA","c":231000.0,"e":115000.0,"sched":[[188,977.0]]},{"forn":"","cod":"C0079","adm":"CAIXA","c":231000.0,"e":120000.0,"sched":[[188,954.0]]},{"forn":"","cod":"C0080","adm":"CAIXA","c":250000.0,"e":105590.0,"sched":[[196,1579.0]]},{"forn":"","cod":"C0081","adm":"CAIXA","c":368000.0,"e":132000.0,"sched":[[120,3270.0]]},{"forn":"","cod":"C0082","adm":"CAIXA","c":710000.0,"e":345000.0,"sched":[[153,3252.0]]},{"forn":"","cod":"C0083","adm":"CAIXA","c":825700.0,"e":351295.0,"sched":[[133,6012.0]]},{"forn":"","cod":"C0084","adm":"CAIXA XS5","c":105188.0,"e":49600.0,"sched":[[184,659.0]]},{"forn":"","cod":"C0085","adm":"CANOPUS","c":63964.5,"e":26390.0,"sched":[[168,559.0]]},{"forn":"","cod":"C0086","adm":"CANOPUS","c":99900.0,"e":38990.0,"sched":[[217,703.0]]},{"forn":"","cod":"C0087","adm":"CANOPUS","c":117268.5,"e":48790.0,"sched":[[160,1087.0]]},{"forn":"","cod":"C0088","adm":"CANOPUS","c":130000.0,"e":52190.0,"sched":[[213,927.0]]},{"forn":"","cod":"C0089","adm":"CANOPUS","c":131217.0,"e":49990.0,"sched":[[176,1086.0]]},{"forn":"","cod":"C0090","adm":"CANOPUS","c":199797.5,"e":82490.0,"sched":[[167,1857.0]]},{"forn":"","cod":"C0091","adm":"CANOPUS","c":451000.0,"e":188000.0,"sched":[[162,3166.0]]},{"forn":"","cod":"C0092","adm":"CNP","c":78800.0,"e":29290.0,"sched":[[165,588.0]]},{"forn":"","cod":"C0093","adm":"CNP","c":109100.0,"e":40390.0,"sched":[[97,1479.0]]},{"forn":"","cod":"C0094","adm":"CNP","c":120000.0,"e":35000.0,"sched":[[88,1946.0]]},{"forn":"","cod":"C0095","adm":"CNP","c":120886.0,"e":58800.0,"sched":[[122,684.99]]},{"forn":"","cod":"C0096","adm":"CNP","c":131729.0,"e":50190.0,"sched":[[141,1217.0]]},{"forn":"","cod":"C0097","adm":"CNP","c":208220.0,"e":83190.0,"sched":[[186,1386.0]]},{"forn":"","cod":"C0098","adm":"CNP","c":234000.0,"e":55000.0,"sched":[[96,3541.0]]},{"forn":"","cod":"C0099","adm":"CNP","c":300000.0,"e":118000.0,"sched":[[115,3071.0]]},{"forn":"","cod":"C0100","adm":"CNP","c":331000.0,"e":128000.0,"sched":[[115,3511.0]]},{"forn":"","cod":"C0101","adm":"CNP","c":361000.0,"e":128750.0,"sched":[[115,3487.0]]},{"forn":"","cod":"C0102","adm":"CNP","c":499150.0,"e":159950.0,"sched":[[115,5172.0]]},{"forn":"","cod":"C0103","adm":"CNP","c":499150.0,"e":164390.0,"sched":[[115,5411.0]]},{"forn":"","cod":"C0104","adm":"CNP","c":521759.0,"e":152900.0,"sched":[[116,5464.12]]},{"forn":"","cod":"C0105","adm":"CNP","c":521759.0,"e":152490.0,"sched":[[116,5465.0]]},{"forn":"","cod":"C0106","adm":"CNP","c":566162.0,"e":342900.0,"sched":[[97,2670.35]]},{"forn":"","cod":"C0107","adm":"CNP","c":647000.0,"e":348000.0,"sched":[[79,6423.0]]},{"forn":"","cod":"C0108","adm":"CNP","c":932300.0,"e":380000.0,"sched":[[45,16179.0]]},{"forn":"","cod":"C0109","adm":"CNP","c":958000.0,"e":415000.0,"sched":[[79,9657.0]]},{"forn":"","cod":"C0110","adm":"EMBRACON","c":74500.0,"e":24000.0,"sched":[[173,528.0]]},{"forn":"","cod":"C0111","adm":"EMBRACON","c":96700.0,"e":36700.0,"sched":[[135,686.0]]},{"forn":"","cod":"C0112","adm":"EMBRACON","c":101700.0,"e":34000.0,"sched":[[180,686.0]]},{"forn":"","cod":"C0113","adm":"EMBRACON","c":125000.0,"e":43000.0,"sched":[[146,944.0]]},{"forn":"","cod":"C0114","adm":"EMBRACON","c":168850.0,"e":61590.0,"sched":[[120,1515.0]]},{"forn":"","cod":"C0115","adm":"EMBRACON","c":197616.5,"e":85190.0,"sched":[[102,2165.0]]},{"forn":"","cod":"C0116","adm":"EMBRACON","c":204000.0,"e":90000.0,"sched":[[111,1438.0]]},{"forn":"","cod":"C0117","adm":"EMBRACON","c":245000.0,"e":85000.0,"sched":[[123,2136.0]]},{"forn":"","cod":"C0118","adm":"EMBRACON","c":328500.0,"e":108000.0,"sched":[[8,2212.0],[228,1865.0]]},{"forn":"","cod":"C0119","adm":"EMBRACON","c":340000.0,"e":137590.0,"sched":[[123,2837.0]]},{"forn":"","cod":"C0120","adm":"EMBRACON","c":387000.0,"e":144190.0,"sched":[[166,2754.0]]},{"forn":"","cod":"C0121","adm":"GAZIN","c":81300.0,"e":33790.0,"sched":[[237,460.0]]},{"forn":"","cod":"C0122","adm":"GAZIN","c":88300.0,"e":35190.0,"sched":[[102,1023.0]]},{"forn":"","cod":"C0123","adm":"GAZIN","c":100000.0,"e":40590.0,"sched":[[233,554.0]]},{"forn":"","cod":"C0124","adm":"HS","c":60737.22,"e":29767.0,"sched":[[143,508.72]]},{"forn":"","cod":"C0125","adm":"HS","c":63765.0,"e":30900.0,"sched":[[139,537.72]]},{"forn":"","cod":"C0126","adm":"HS","c":63924.5,"e":30870.0,"sched":[[143,518.02]]},{"forn":"","cod":"C0127","adm":"HS","c":64408.08,"e":31560.0,"sched":[[149,537.83]]},{"forn":"","cod":"C0128","adm":"HS","c":64711.66,"e":31180.0,"sched":[[146,509.75]]},{"forn":"","cod":"C0129","adm":"HS","c":64718.57,"e":31230.0,"sched":[[145,513.28]]},{"forn":"","cod":"C0130","adm":"HS","c":65793.38,"e":32240.0,"sched":[[131,551.66]]},{"forn":"","cod":"C0131","adm":"HS","c":66591.88,"e":32160.0,"sched":[[129,573.34]]},{"forn":"","cod":"C0132","adm":"HS","c":66886.51,"e":32270.0,"sched":[[134,568.93]]},{"forn":"","cod":"C0133","adm":"HS","c":67217.57,"e":32936.0,"sched":[[140,573.73]]},{"forn":"","cod":"C0134","adm":"HS","c":67366.3,"e":33010.0,"sched":[[124,594.11]]},{"forn":"","cod":"C0135","adm":"HS","c":67608.18,"e":33128.0,"sched":[[125,705.99]]},{"forn":"","cod":"C0136","adm":"HS","c":69535.42,"e":33893.0,"sched":[[141,583.73]]},{"forn":"","cod":"C0137","adm":"HS","c":70868.0,"e":33000.0,"sched":[[93,705.0]]},{"forn":"","cod":"C0138","adm":"HS","c":70987.7,"e":34600.0,"sched":[[166,539.24]]},{"forn":"","cod":"C0139","adm":"HS","c":72104.29,"e":34600.0,"sched":[[167,533.47]]},{"forn":"","cod":"C0140","adm":"HS","c":72249.36,"e":34600.0,"sched":[[161,579.13]]},{"forn":"","cod":"C0141","adm":"HS","c":72416.26,"e":35290.0,"sched":[[131,659.18]]},{"forn":"","cod":"C0142","adm":"HS","c":72448.35,"e":34620.0,"sched":[[167,531.24]]},{"forn":"","cod":"C0143","adm":"HS","c":72649.18,"e":34600.0,"sched":[[164,563.44]]},{"forn":"","cod":"C0144","adm":"HS","c":72664.0,"e":35605.0,"sched":[[170,546.64]]},{"forn":"","cod":"C0145","adm":"HS","c":73048.76,"e":35606.0,"sched":[[167,550.33]]},{"forn":"","cod":"C0146","adm":"HS","c":73975.47,"e":35610.0,"sched":[[164,582.46]]},{"forn":"","cod":"C0147","adm":"HS","c":74203.38,"e":35610.0,"sched":[[167,547.45]]},{"forn":"","cod":"C0148","adm":"HS","c":74216.35,"e":35610.0,"sched":[[168,544.27]]},{"forn":"","cod":"C0149","adm":"HS","c":74300.0,"e":31590.0,"sched":[[132,619.0]]},{"forn":"","cod":"C0150","adm":"HS","c":74730.51,"e":36978.0,"sched":[[109,884.14]]},{"forn":"","cod":"C0151","adm":"HS","c":74736.3,"e":36620.0,"sched":[[162,575.89]]},{"forn":"","cod":"C0152","adm":"HS","c":74959.73,"e":37072.0,"sched":[[112,866.26]]},{"forn":"","cod":"C0153","adm":"HS","c":76400.0,"e":31290.0,"sched":[[111,694.0]]},{"forn":"","cod":"C0154","adm":"HS","c":76407.0,"e":39100.0,"sched":[[122,607.0]]},{"forn":"","cod":"C0155","adm":"HS","c":76906.2,"e":37684.0,"sched":[[162,591.5]]},{"forn":"","cod":"C0156","adm":"HS","c":76906.2,"e":37684.0,"sched":[[162,589.28]]},{"forn":"","cod":"C0157","adm":"HS","c":77291.68,"e":37872.0,"sched":[[157,634.23]]},{"forn":"","cod":"C0158","adm":"HS","c":77400.0,"e":33190.0,"sched":[[117,707.0]]},{"forn":"","cod":"C0159","adm":"HS","c":77700.94,"e":37872.0,"sched":[[158,621.03]]},{"forn":"","cod":"C0160","adm":"HS","c":77800.0,"e":32390.0,"sched":[[149,640.0]]},{"forn":"","cod":"C0161","adm":"HS","c":78423.01,"e":37872.0,"sched":[[159,596.56]]},{"forn":"","cod":"C0162","adm":"HS","c":78464.95,"e":38245.0,"sched":[[155,622.7]]},{"forn":"","cod":"C0163","adm":"HS","c":78464.95,"e":38245.0,"sched":[[155,608.5]]},{"forn":"","cod":"C0164","adm":"HS","c":79064.64,"e":37950.0,"sched":[[149,685.28]]},{"forn":"","cod":"C0165","adm":"HS","c":79107.24,"e":38184.0,"sched":[[154,647.99]]},{"forn":"","cod":"C0166","adm":"HS","c":79150.99,"e":37900.0,"sched":[[159,599.08]]},{"forn":"","cod":"C0167","adm":"HS","c":79348.88,"e":38240.0,"sched":[[137,669.7]]},{"forn":"","cod":"C0168","adm":"HS","c":79530.31,"e":38250.0,"sched":[[156,602.42]]},{"forn":"","cod":"C0169","adm":"HS","c":79687.69,"e":39050.0,"sched":[[147,660.96]]},{"forn":"","cod":"C0170","adm":"HS","c":79777.0,"e":35100.0,"sched":[[36,1954.0]]},{"forn":"","cod":"C0171","adm":"HS","c":79926.92,"e":38600.0,"sched":[[142,681.41]]},{"forn":"","cod":"C0172","adm":"HS","c":79951.69,"e":38970.0,"sched":[[145,639.63]]},{"forn":"","cod":"C0173","adm":"HS","c":80075.55,"e":39304.0,"sched":[[152,661.6]]},{"forn":"","cod":"C0174","adm":"HS","c":80373.44,"e":39382.0,"sched":[[150,638.05]]},{"forn":"","cod":"C0175","adm":"HS","c":81468.52,"e":39710.0,"sched":[[142,657.46]]},{"forn":"","cod":"C0176","adm":"HS","c":81926.0,"e":36000.0,"sched":[[36,1849.0]]},{"forn":"","cod":"C0177","adm":"HS","c":82072.59,"e":40215.0,"sched":[[143,660.46]]},{"forn":"","cod":"C0178","adm":"HS","c":82300.0,"e":33390.0,"sched":[[113,961.0]]},{"forn":"","cod":"C0179","adm":"HS","c":82319.44,"e":40519.0,"sched":[[133,740.97]]},{"forn":"","cod":"C0180","adm":"HS","c":82707.0,"e":40526.0,"sched":[[150,653.32]]},{"forn":"","cod":"C0181","adm":"HS","c":82903.77,"e":40408.88,"sched":[[136,701.24]]},{"forn":"","cod":"C0182","adm":"HS","c":83100.0,"e":34390.0,"sched":[[138,714.0]]},{"forn":"","cod":"C0183","adm":"HS","c":83144.93,"e":40526.0,"sched":[[151,651.57]]},{"forn":"","cod":"C0184","adm":"HS","c":83203.81,"e":40770.0,"sched":[[106,990.09]]},{"forn":"","cod":"C0185","adm":"HS","c":83800.0,"e":35990.0,"sched":[[113,769.0]]},{"forn":"","cod":"C0186","adm":"HS","c":84250.0,"e":35990.0,"sched":[[140,685.0]]},{"forn":"","cod":"C0187","adm":"HS","c":84950.0,"e":35990.0,"sched":[[132,732.0]]},{"forn":"","cod":"C0188","adm":"HS","c":85646.0,"e":37800.0,"sched":[[132,783.0]]},{"forn":"","cod":"C0189","adm":"HS","c":85850.0,"e":35390.0,"sched":[[121,746.0]]},{"forn":"","cod":"C0190","adm":"HS","c":85976.86,"e":41522.0,"sched":[[168,644.27]]},{"forn":"","cod":"C0191","adm":"HS","c":86450.0,"e":35590.0,"sched":[[106,843.0]]},{"forn":"","cod":"C0192","adm":"HS","c":86450.0,"e":36290.0,"sched":[[123,758.0]]},{"forn":"","cod":"C0193","adm":"HS","c":86500.0,"e":37290.0,"sched":[[141,727.0]]},{"forn":"","cod":"C0194","adm":"HS","c":86550.0,"e":37990.0,"sched":[[104,763.0]]},{"forn":"","cod":"C0195","adm":"HS","c":87950.0,"e":37390.0,"sched":[[104,868.0]]},{"forn":"","cod":"C0196","adm":"HS","c":88800.0,"e":37390.0,"sched":[[105,849.0]]},{"forn":"","cod":"C0197","adm":"HS","c":92446.64,"e":44600.0,"sched":[[156,709.67]]},{"forn":"","cod":"C0198","adm":"HS","c":94200.0,"e":39990.0,"sched":[[117,856.0]]},{"forn":"","cod":"C0199","adm":"HS","c":95890.0,"e":44700.0,"sched":[[62,1273.0]]},{"forn":"","cod":"C0200","adm":"HS","c":95950.0,"e":40290.0,"sched":[[119,860.0]]},{"forn":"","cod":"C0201","adm":"HS","c":96150.0,"e":39490.0,"sched":[[110,936.0]]},{"forn":"","cod":"C0202","adm":"HS","c":97000.0,"e":43690.0,"sched":[[116,832.0]]},{"forn":"","cod":"C0203","adm":"HS","c":97150.0,"e":41190.0,"sched":[[107,891.0]]},{"forn":"","cod":"C0204","adm":"HS","c":97650.0,"e":42190.0,"sched":[[130,857.0]]},{"forn":"","cod":"C0205","adm":"HS","c":98767.06,"e":48396.0,"sched":[[132,840.03]]},{"forn":"","cod":"C0206","adm":"HS","c":99000.0,"e":45990.0,"sched":[[52,1402.0]]},{"forn":"","cod":"C0207","adm":"HS","c":99164.28,"e":48636.0,"sched":[[164,738.3]]},{"forn":"","cod":"C0208","adm":"HS","c":100000.0,"e":49000.0,"sched":[[173,697.15]]},{"forn":"","cod":"C0209","adm":"HS","c":100000.0,"e":49000.0,"sched":[[177,689.12]]},{"forn":"","cod":"C0210","adm":"HS","c":100853.0,"e":48500.0,"sched":[[97,966.0]]},{"forn":"","cod":"C0211","adm":"HS","c":103528.0,"e":50800.0,"sched":[[112,893.0]]},{"forn":"","cod":"C0212","adm":"HS","c":105300.0,"e":54590.0,"sched":[[88,1002.0]]},{"forn":"","cod":"C0213","adm":"HS","c":105400.0,"e":55790.0,"sched":[[88,919.0]]},{"forn":"","cod":"C0214","adm":"HS","c":107622.62,"e":52735.0,"sched":[[115,943.53]]},{"forn":"","cod":"C0215","adm":"HS","c":110147.0,"e":53600.0,"sched":[[79,1041.0]]},{"forn":"","cod":"C0216","adm":"HS","c":117645.77,"e":57646.0,"sched":[[140,918.81]]},{"forn":"","cod":"C0217","adm":"HS","c":118500.0,"e":47790.0,"sched":[[102,1121.0]]},{"forn":"","cod":"C0218","adm":"HS","c":119000.0,"e":52890.0,"sched":[[73,1280.0]]},{"forn":"","cod":"C0219","adm":"HS","c":119241.0,"e":57800.0,"sched":[[177,823.0]]},{"forn":"","cod":"C0220","adm":"HS","c":119256.86,"e":58620.0,"sched":[[125,1109.04]]},{"forn":"","cod":"C0221","adm":"HS","c":120750.0,"e":58290.0,"sched":[[58,1689.0]]},{"forn":"","cod":"C0222","adm":"HS","c":123500.0,"e":49390.0,"sched":[[132,1050.0]]},{"forn":"","cod":"C0223","adm":"HS","c":125876.39,"e":60790.0,"sched":[[152,978.1]]},{"forn":"","cod":"C0224","adm":"HS","c":125945.0,"e":54800.0,"sched":[[83,1500.0]]},{"forn":"","cod":"C0225","adm":"HS","c":126000.0,"e":51890.0,"sched":[[96,1194.0]]},{"forn":"","cod":"C0226","adm":"HS","c":127150.0,"e":53190.0,"sched":[[92,1280.0]]},{"forn":"","cod":"C0227","adm":"HS","c":132507.0,"e":58500.0,"sched":[[103,1314.0]]},{"forn":"","cod":"C0228","adm":"HS","c":133396.35,"e":65364.0,"sched":[[114,1331.1]]},{"forn":"","cod":"C0229","adm":"HS","c":133850.0,"e":52290.0,"sched":[[111,1231.0]]},{"forn":"","cod":"C0230","adm":"HS","c":135595.76,"e":66564.0,"sched":[[148,1026.84]]},{"forn":"","cod":"C0231","adm":"HS","c":135850.0,"e":54190.0,"sched":[[148,1036.0]]},{"forn":"","cod":"C0232","adm":"HS","c":136000.0,"e":55000.0,"sched":[[84,1292.0]]},{"forn":"","cod":"C0233","adm":"HS","c":136403.07,"e":66927.0,"sched":[[152,1015.7]]},{"forn":"","cod":"C0234","adm":"HS","c":139864.0,"e":62300.0,"sched":[[62,1967.0]]},{"forn":"","cod":"C0235","adm":"HS","c":140950.0,"e":57490.0,"sched":[[188,965.0]]},{"forn":"","cod":"C0236","adm":"HS","c":143023.25,"e":69070.0,"sched":[[188,981.38]]},{"forn":"","cod":"C0237","adm":"HS","c":145537.21,"e":71314.0,"sched":[[113,1418.94]]},{"forn":"","cod":"C0238","adm":"HS","c":146750.0,"e":59190.0,"sched":[[107,1486.0]]},{"forn":"","cod":"C0239","adm":"HS","c":147074.33,"e":72066.0,"sched":[[114,1316.49]]},{"forn":"","cod":"C0240","adm":"HS","c":149000.0,"e":61000.0,"sched":[[74,1543.0]]},{"forn":"","cod":"C0241","adm":"HS","c":149614.58,"e":72254.0,"sched":[[147,1193.6]]},{"forn":"","cod":"C0242","adm":"HS","c":149615.0,"e":68100.0,"sched":[[87,1757.0]]},{"forn":"","cod":"C0243","adm":"HS","c":150211.0,"e":72900.0,"sched":[[103,1379.0]]},{"forn":"","cod":"C0244","adm":"HS","c":150475.93,"e":73344.0,"sched":[[129,1271.89]]},{"forn":"","cod":"C0245","adm":"HS","c":151826.08,"e":74394.0,"sched":[[104,1416.74]]},{"forn":"","cod":"C0246","adm":"HS","c":152645.35,"e":75169.0,"sched":[[130,1381.73]]},{"forn":"","cod":"C0247","adm":"HS","c":155200.0,"e":64990.0,"sched":[[177,1072.0]]},{"forn":"","cod":"C0248","adm":"HS","c":156283.0,"e":72500.0,"sched":[[174,1137.0]]},{"forn":"","cod":"C0249","adm":"HS","c":158500.0,"e":63690.0,"sched":[[84,1872.0]]},{"forn":"","cod":"C0250","adm":"HS","c":160285.1,"e":78540.0,"sched":[[120,1407.0]]},{"forn":"","cod":"C0251","adm":"HS","c":160750.0,"e":68990.0,"sched":[[99,1378.0]]},{"forn":"","cod":"C0252","adm":"HS","c":161010.95,"e":79531.9,"sched":[[130,1390.52]]},{"forn":"","cod":"C0253","adm":"HS","c":161347.0,"e":77600.0,"sched":[[173,1140.0]]},{"forn":"","cod":"C0254","adm":"HS","c":162100.0,"e":62690.0,"sched":[[115,1559.0]]},{"forn":"","cod":"C0255","adm":"HS","c":170900.0,"e":71490.0,"sched":[[110,1741.0]]},{"forn":"","cod":"C0256","adm":"HS","c":179150.0,"e":89990.0,"sched":[[49,2414.0]]},{"forn":"","cod":"C0257","adm":"HS","c":186436.34,"e":91354.0,"sched":[[180,1292.41]]},{"forn":"","cod":"C0258","adm":"HS","c":187950.0,"e":76590.0,"sched":[[184,1393.0]]},{"forn":"","cod":"C0259","adm":"HS","c":200000.0,"e":94990.0,"sched":[[27,4770.0]]},{"forn":"","cod":"C0260","adm":"HS","c":205802.87,"e":100842.0,"sched":[[131,1883.59]]},{"forn":"","cod":"C0261","adm":"HS","c":208815.23,"e":100844.0,"sched":[[172,1500.72]]},{"forn":"","cod":"C0262","adm":"HS","c":211535.92,"e":103950.0,"sched":[[130,1732.09]]},{"forn":"","cod":"C0263","adm":"HS","c":212323.22,"e":104040.0,"sched":[[130,1760.83]]},{"forn":"","cod":"C0264","adm":"HS","c":216504.3,"e":105836.0,"sched":[[99,2079.45]]},{"forn":"","cod":"C0265","adm":"HS","c":218220.0,"e":104900.0,"sched":[[189,1470.0]]},{"forn":"","cod":"C0266","adm":"HS","c":220992.65,"e":108286.0,"sched":[[68,3362.99]]},{"forn":"","cod":"C0267","adm":"HS","c":222631.0,"e":99100.0,"sched":[[90,2711.0]]},{"forn":"","cod":"C0268","adm":"HS","c":226750.0,"e":91390.0,"sched":[[185,1610.0]]},{"forn":"","cod":"C0269","adm":"HS","c":229488.0,"e":106400.0,"sched":[[168,1765.0]]},{"forn":"","cod":"C0270","adm":"HS","c":232350.0,"e":92290.0,"sched":[[176,1612.0]]},{"forn":"","cod":"C0271","adm":"HS","c":234300.0,"e":93290.0,"sched":[[139,1893.0]]},{"forn":"","cod":"C0272","adm":"HS","c":235069.85,"e":113522.0,"sched":[[178,1649.4]]},{"forn":"","cod":"C0273","adm":"HS","c":235350.0,"e":94190.0,"sched":[[139,1858.0]]},{"forn":"","cod":"C0274","adm":"HS","c":238150.0,"e":95990.0,"sched":[[164,1812.0]]},{"forn":"","cod":"C0275","adm":"HS","c":243600.0,"e":98390.0,"sched":[[162,1975.0]]},{"forn":"","cod":"C0276","adm":"HS","c":244385.0,"e":115000.0,"sched":[[113,2267.0]]},{"forn":"","cod":"C0277","adm":"HS","c":244450.0,"e":99990.0,"sched":[[111,2216.0]]},{"forn":"","cod":"C0278","adm":"HS","c":244856.32,"e":119980.0,"sched":[[167,1818.94]]},{"forn":"","cod":"C0279","adm":"HS","c":247350.0,"e":101890.0,"sched":[[91,3029.0]]},{"forn":"","cod":"C0280","adm":"HS","c":256200.0,"e":103990.0,"sched":[[148,1955.0]]},{"forn":"","cod":"C0281","adm":"HS","c":263293.0,"e":132500.0,"sched":[[183,1698.0]]},{"forn":"","cod":"C0282","adm":"HS","c":274750.0,"e":121790.0,"sched":[[74,3291.0]]},{"forn":"","cod":"C0283","adm":"HS","c":275535.0,"e":118600.0,"sched":[[105,2731.0]]},{"forn":"","cod":"C0284","adm":"HS","c":276236.38,"e":133740.0,"sched":[[91,3104.74]]},{"forn":"","cod":"C0285","adm":"HS","c":278378.42,"e":136405.0,"sched":[[167,2094.54]]},{"forn":"","cod":"C0286","adm":"HS","c":279237.0,"e":135000.0,"sched":[[170,1964.0]]},{"forn":"","cod":"C0287","adm":"HS","c":284552.88,"e":139430.0,"sched":[[172,1892.44]]},{"forn":"","cod":"C0288","adm":"HS","c":288834.0,"e":145400.0,"sched":[[177,1846.0]]},{"forn":"","cod":"C0289","adm":"HS","c":289211.0,"e":128400.0,"sched":[[114,2749.0]]},{"forn":"","cod":"C0290","adm":"HS","c":298497.0,"e":140400.0,"sched":[[182,2068.0]]},{"forn":"","cod":"C0291","adm":"HS","c":302030.55,"e":148000.0,"sched":[[97,2881.91]]},{"forn":"","cod":"C0292","adm":"HS","c":319102.0,"e":153300.0,"sched":[[125,2633.0]]},{"forn":"","cod":"C0293","adm":"HS","c":321847.0,"e":155800.0,"sched":[[125,2693.0]]},{"forn":"","cod":"C0294","adm":"HS","c":325853.0,"e":141800.0,"sched":[[79,4262.0]]},{"forn":"","cod":"C0295","adm":"HS","c":327691.0,"e":140400.0,"sched":[[48,7608.0]]},{"forn":"","cod":"C0296","adm":"HS","c":330241.1,"e":161136.42,"sched":[[125,2784.99]]},{"forn":"","cod":"C0297","adm":"HS","c":334100.0,"e":135990.0,"sched":[[109,3023.0]]},{"forn":"","cod":"C0298","adm":"HS","c":337650.0,"e":160190.0,"sched":[[68,3659.0]]},{"forn":"","cod":"C0299","adm":"HS","c":361308.0,"e":177200.0,"sched":[[209,2214.0]]},{"forn":"","cod":"C0300","adm":"HS","c":362150.0,"e":145790.0,"sched":[[206,2411.0]]},{"forn":"","cod":"C0301","adm":"HS","c":362933.21,"e":178360.0,"sched":[[143,2817.94]]},{"forn":"","cod":"C0302","adm":"HS","c":379750.0,"e":152990.0,"sched":[[136,3082.0]]},{"forn":"","cod":"C0303","adm":"HS","c":380899.51,"e":185657.0,"sched":[[133,2970.58]]},{"forn":"","cod":"C0304","adm":"HS","c":384616.59,"e":188462.0,"sched":[[205,2387.89]]},{"forn":"","cod":"C0305","adm":"HS","c":384664.0,"e":188600.0,"sched":[[196,2544.0]]},{"forn":"","cod":"C0306","adm":"HS","c":385608.0,"e":192900.0,"sched":[[196,2483.0]]},{"forn":"","cod":"C0307","adm":"HS","c":386700.0,"e":193500.0,"sched":[[197,2486.0]]},{"forn":"","cod":"C0308","adm":"HS","c":398605.0,"e":200600.0,"sched":[[178,2675.0]]},{"forn":"","cod":"C0309","adm":"HS","c":402566.0,"e":174700.0,"sched":[[109,3990.0]]},{"forn":"","cod":"C0310","adm":"HS","c":404250.0,"e":169190.0,"sched":[[70,5068.0]]},{"forn":"","cod":"C0311","adm":"HS","c":410500.0,"e":163990.0,"sched":[[171,2942.0]]},{"forn":"","cod":"C0312","adm":"HS","c":412984.52,"e":202362.0,"sched":[[177,2854.94]]},{"forn":"","cod":"C0313","adm":"HS","c":413536.0,"e":206800.0,"sched":[[172,2867.0]]},{"forn":"","cod":"C0314","adm":"HS","c":419572.14,"e":205590.0,"sched":[[171,2827.61]]},{"forn":"","cod":"C0315","adm":"HS","c":424100.0,"e":173390.0,"sched":[[172,2792.0]]},{"forn":"","cod":"C0316","adm":"HS","c":430934.0,"e":216800.0,"sched":[[172,2834.0]]},{"forn":"","cod":"C0317","adm":"HS","c":460000.0,"e":198000.0,"sched":[[169,2701.0]]},{"forn":"","cod":"C0318","adm":"HS","c":460996.0,"e":208800.0,"sched":[[191,3261.0]]},{"forn":"","cod":"C0319","adm":"HS","c":468789.0,"e":225200.0,"sched":[[137,3673.0]]},{"forn":"","cod":"C0320","adm":"HS","c":476339.0,"e":233500.0,"sched":[[184,3080.34]]},{"forn":"","cod":"C0321","adm":"HS","c":481580.23,"e":235974.0,"sched":[[190,3344.7]]},{"forn":"","cod":"C0322","adm":"HS","c":486467.0,"e":238500.0,"sched":[[185,3232.0]]},{"forn":"","cod":"C0323","adm":"HS","c":500000.0,"e":245000.0,"sched":[[219,2801.83]]},{"forn":"","cod":"C0324","adm":"HS","c":508864.0,"e":249500.0,"sched":[[133,3981.0]]},{"forn":"","cod":"C0325","adm":"HS","c":521229.24,"e":255402.0,"sched":[[200,3447.56]]},{"forn":"","cod":"C0326","adm":"HS","c":538463.23,"e":263848.0,"sched":[[205,3333.31]]},{"forn":"","cod":"C0327","adm":"HS","c":574998.0,"e":289100.0,"sched":[[178,3545.0]]},{"forn":"","cod":"C0328","adm":"HS","c":681326.0,"e":334100.0,"sched":[[178,4602.0]]},{"forn":"","cod":"C0329","adm":"HS","c":685250.0,"e":272290.0,"sched":[[141,5307.0]]},{"forn":"","cod":"C0330","adm":"HS","c":701859.0,"e":352900.0,"sched":[[178,4400.0]]},{"forn":"","cod":"C0331","adm":"HS","c":730334.0,"e":350800.0,"sched":[[184,5144.0]]},{"forn":"","cod":"C0332","adm":"HS","c":762985.0,"e":389300.0,"sched":[[223,4376.0]]},{"forn":"","cod":"C0333","adm":"HS","c":820082.0,"e":393900.0,"sched":[[190,5443.0]]},{"forn":"","cod":"C0334","adm":"HS","c":823094.0,"e":439100.0,"sched":[[137,5450.0]]},{"forn":"","cod":"C0335","adm":"HS","c":895482.0,"e":459300.0,"sched":[[185,5518.0]]},{"forn":"","cod":"C0336","adm":"HS","c":1242563.0,"e":624800.0,"sched":[[191,7807.0]]},{"forn":"","cod":"C0337","adm":"HS","c":1520408.0,"e":805900.0,"sched":[[222,8868.0]]},{"forn":"","cod":"C0338","adm":"ITAU","c":57700.0,"e":25890.0,"sched":[[159,427.0]]},{"forn":"","cod":"C0339","adm":"ITAU","c":64000.0,"e":27500.0,"sched":[[161,432.0]]},{"forn":"","cod":"C0340","adm":"ITAU","c":64800.0,"e":30590.0,"sched":[[132,510.0]]},{"forn":"","cod":"C0341","adm":"ITAU","c":65500.0,"e":30490.0,"sched":[[131,492.0]]},{"forn":"","cod":"C0342","adm":"ITAU","c":70000.0,"e":34590.0,"sched":[[138,550.0]]},{"forn":"","cod":"C0343","adm":"ITAU","c":70700.0,"e":31900.0,"sched":[[70,859.0]]},{"forn":"","cod":"C0344","adm":"ITAU","c":88210.0,"e":47290.0,"sched":[[112,617.0]]},{"forn":"","cod":"C0345","adm":"ITAU","c":107100.0,"e":49790.0,"sched":[[168,779.0]]},{"forn":"","cod":"C0346","adm":"ITAU","c":110500.0,"e":49790.0,"sched":[[143,755.0]]},{"forn":"","cod":"C0347","adm":"ITAU","c":114000.0,"e":51790.0,"sched":[[168,779.0]]},{"forn":"","cod":"C0348","adm":"ITAU","c":114325.0,"e":54790.0,"sched":[[138,765.0]]},{"forn":"","cod":"C0349","adm":"ITAU","c":127165.0,"e":64590.0,"sched":[[192,758.0]]},{"forn":"","cod":"C0350","adm":"ITAU","c":129000.0,"e":71690.0,"sched":[[145,872.0]]},{"forn":"","cod":"C0351","adm":"ITAU","c":129100.0,"e":58190.0,"sched":[[127,1140.0]]},{"forn":"","cod":"C0352","adm":"ITAU","c":132200.0,"e":65190.0,"sched":[[125,1090.0]]},{"forn":"","cod":"C0353","adm":"ITAU","c":132500.0,"e":65190.0,"sched":[[125,1090.0]]},{"forn":"","cod":"C0354","adm":"ITAU","c":137000.0,"e":64990.0,"sched":[[147,926.0]]},{"forn":"","cod":"C0355","adm":"ITAU","c":148100.0,"e":65390.0,"sched":[[121,1360.0]]},{"forn":"","cod":"C0356","adm":"ITAU","c":150300.0,"e":66390.0,"sched":[[121,1345.0]]},{"forn":"","cod":"C0357","adm":"ITAU","c":154700.0,"e":74990.0,"sched":[[91,1643.0]]},{"forn":"","cod":"C0358","adm":"ITAU","c":170000.0,"e":79190.0,"sched":[[161,1129.0]]},{"forn":"","cod":"C0359","adm":"ITAU","c":170270.0,"e":79190.0,"sched":[[159,1127.0]]},{"forn":"","cod":"C0360","adm":"ITAU","c":184916.0,"e":101800.0,"sched":[[157,1165.0]]},{"forn":"","cod":"C0361","adm":"ITAU","c":186000.0,"e":86290.0,"sched":[[192,1263.0]]},{"forn":"","cod":"C0362","adm":"ITAU","c":186593.0,"e":92690.0,"sched":[[157,1165.0]]},{"forn":"","cod":"C0363","adm":"ITAU","c":191800.0,"e":86690.0,"sched":[[135,1657.0]]},{"forn":"","cod":"C0364","adm":"ITAU","c":193931.0,"e":131890.0,"sched":[[80,1629.0]]},{"forn":"","cod":"C0365","adm":"ITAU","c":196441.0,"e":117190.0,"sched":[[80,1868.0]]},{"forn":"","cod":"C0366","adm":"ITAU","c":197870.0,"e":132890.0,"sched":[[80,1690.0]]},{"forn":"","cod":"C0367","adm":"ITAU","c":203000.0,"e":105990.0,"sched":[[113,1254.0]]},{"forn":"","cod":"C0368","adm":"ITAU","c":215800.0,"e":85190.0,"sched":[[127,2114.0]]},{"forn":"","cod":"C0369","adm":"ITAU","c":216000.0,"e":115690.0,"sched":[[155,1211.0]]},{"forn":"","cod":"C0370","adm":"ITAU","c":233000.0,"e":113490.0,"sched":[[138,1487.0]]},{"forn":"","cod":"C0371","adm":"ITAU","c":247778.0,"e":126190.0,"sched":[[114,1942.0]]},{"forn":"","cod":"C0372","adm":"ITAU","c":265077.0,"e":133190.0,"sched":[[103,2186.0]]},{"forn":"","cod":"C0373","adm":"ITAU","c":286800.0,"e":124890.0,"sched":[[160,1888.0]]},{"forn":"","cod":"C0374","adm":"ITAU","c":302000.0,"e":135990.0,"sched":[[227,1632.0]]},{"forn":"","cod":"C0375","adm":"ITAU","c":316000.0,"e":160890.0,"sched":[[140,2456.5]]},{"forn":"","cod":"C0376","adm":"ITAU","c":328021.5,"e":151890.0,"sched":[[212,1847.0]]},{"forn":"","cod":"C0377","adm":"ITAU","c":328021.5,"e":149990.0,"sched":[[213,1847.0]]},{"forn":"","cod":"C0378","adm":"ITAU","c":330650.0,"e":154400.0,"sched":[[18,13334.0]]},{"forn":"","cod":"C0379","adm":"ITAU","c":333818.5,"e":139990.0,"sched":[[18,13171.0]]},{"forn":"","cod":"C0380","adm":"ITAU","c":334165.5,"e":139990.0,"sched":[[18,15396.0]]},{"forn":"","cod":"C0381","adm":"ITAU","c":370000.0,"e":185000.0,"sched":[[179,1916.0]]},{"forn":"","cod":"C0382","adm":"ITAU","c":385000.0,"e":186690.0,"sched":[[136,2706.0]]},{"forn":"","cod":"C0383","adm":"ITAU","c":435000.0,"e":202290.0,"sched":[[225,2302.0]]},{"forn":"","cod":"C0384","adm":"ITAU","c":454496.0,"e":192390.0,"sched":[[177,3112.0]]},{"forn":"","cod":"C0385","adm":"ITAU","c":467965.0,"e":193190.0,"sched":[[191,2932.0]]},{"forn":"","cod":"C0386","adm":"ITAU","c":517000.0,"e":242000.0,"sched":[[184,2801.0]]},{"forn":"","cod":"C0387","adm":"ITAU","c":517000.0,"e":239900.0,"sched":[[192,2907.0]]},{"forn":"","cod":"C0388","adm":"ITAU","c":531300.0,"e":241890.0,"sched":[[184,2841.0]]},{"forn":"","cod":"C0389","adm":"ITAU","c":546170.0,"e":260290.0,"sched":[[123,4458.0]]},{"forn":"","cod":"C0390","adm":"ITAU","c":710000.0,"e":292750.0,"sched":[[174,4432.0]]},{"forn":"","cod":"C0391","adm":"ITAU","c":710000.0,"e":320690.0,"sched":[[174,4423.0]]},{"forn":"","cod":"C0392","adm":"ITAU","c":729900.0,"e":341290.0,"sched":[[177,4285.0]]},{"forn":"","cod":"C0393","adm":"ITAU","c":730000.0,"e":339000.0,"sched":[[178,4285.0]]},{"forn":"","cod":"C0394","adm":"ITAU","c":859900.0,"e":407990.0,"sched":[[171,5182.0]]},{"forn":"","cod":"C0395","adm":"ITAU","c":969000.0,"e":337490.0,"sched":[[59,16426.0]]},{"forn":"","cod":"C0396","adm":"ITAU","c":1015000.0,"e":465190.0,"sched":[[187,6000.0]]},{"forn":"","cod":"C0397","adm":"ITAU","c":1019099.0,"e":541190.0,"sched":[[184,5910.0]]},{"forn":"","cod":"C0398","adm":"MAGALU","c":81484.0,"e":37490.0,"sched":[[205,491.0]]},{"forn":"","cod":"C0399","adm":"MAGALU","c":87385.0,"e":43990.0,"sched":[[74,1133.0]]},{"forn":"","cod":"C0400","adm":"MAGALU","c":102370.0,"e":51990.0,"sched":[[157,534.0]]},{"forn":"","cod":"C0401","adm":"MAGALU","c":109900.0,"e":44890.0,"sched":[[205,650.0]]},{"forn":"","cod":"C0402","adm":"MAGALU","c":115223.0,"e":54300.0,"sched":[[157,768.0]]},{"forn":"","cod":"C0403","adm":"MAGALU","c":115808.0,"e":49990.0,"sched":[[145,828.5]]},{"forn":"","cod":"C0404","adm":"MAGALU","c":115920.0,"e":49990.0,"sched":[[152,862.0]]},{"forn":"","cod":"C0405","adm":"MAGALU","c":118350.0,"e":54490.0,"sched":[[218,652.0]]},{"forn":"","cod":"C0406","adm":"MAGALU","c":118366.0,"e":50990.0,"sched":[[142,958.5]]},{"forn":"","cod":"C0407","adm":"MAGALU","c":119196.0,"e":48400.0,"sched":[[225,754.0]]},{"forn":"","cod":"C0408","adm":"MAGALU","c":119766.0,"e":51990.0,"sched":[[126,1098.5]]},{"forn":"","cod":"C0409","adm":"MAGALU","c":120000.0,"e":51990.0,"sched":[[178,791.0]]},{"forn":"","cod":"C0410","adm":"MAGALU","c":120700.0,"e":52190.0,"sched":[[150,883.0]]},{"forn":"","cod":"C0411","adm":"MAGALU","c":126706.0,"e":53990.0,"sched":[[146,1082.0]]},{"forn":"","cod":"C0412","adm":"MAGALU","c":135000.0,"e":61190.0,"sched":[[160,1068.0]]},{"forn":"","cod":"C0413","adm":"MAGALU","c":135633.0,"e":56890.0,"sched":[[125,1094.0]]},{"forn":"","cod":"C0414","adm":"MAGALU","c":165000.0,"e":74790.0,"sched":[[165,1267.0]]},{"forn":"","cod":"C0415","adm":"MAGALU","c":165000.0,"e":74690.0,"sched":[[171,1223.0]]},{"forn":"","cod":"C0416","adm":"MAGALU","c":167407.0,"e":70400.0,"sched":[[87,2186.0]]},{"forn":"","cod":"C0417","adm":"MAGALU","c":167600.0,"e":71990.0,"sched":[[161,1174.5]]},{"forn":"","cod":"C0418","adm":"MAGALU","c":169000.0,"e":58850.0,"sched":[[87,2186.0]]},{"forn":"","cod":"C0419","adm":"MAGALU","c":170000.0,"e":76990.0,"sched":[[146,1371.0]]},{"forn":"","cod":"C0420","adm":"MAGALU","c":172500.0,"e":79490.0,"sched":[[196,1151.0]]},{"forn":"","cod":"C0421","adm":"MAGALU","c":178300.0,"e":76390.0,"sched":[[183,1135.0]]},{"forn":"","cod":"C0422","adm":"MAGALU","c":209767.0,"e":88990.0,"sched":[[142,1831.5]]},{"forn":"","cod":"C0423","adm":"MAGALU","c":220000.0,"e":100890.0,"sched":[[205,1320.0]]},{"forn":"","cod":"C0424","adm":"MAGALU","c":242700.0,"e":98590.0,"sched":[[215,1446.0]]},{"forn":"","cod":"C0425","adm":"MAGALU","c":280000.0,"e":128790.0,"sched":[[188,1787.0]]},{"forn":"","cod":"C0426","adm":"MAGALU","c":281500.0,"e":119790.0,"sched":[[196,1724.0]]},{"forn":"","cod":"C0427","adm":"MAGALU","c":300700.0,"e":123690.0,"sched":[[192,2062.0]]},{"forn":"","cod":"C0428","adm":"MAGALU","c":330600.0,"e":141990.0,"sched":[[195,1880.0]]},{"forn":"","cod":"C0429","adm":"MAGALU","c":340100.0,"e":140790.0,"sched":[[195,2081.0]]},{"forn":"","cod":"C0430","adm":"MAGALU","c":525000.0,"e":217990.0,"sched":[[225,2808.0]]},{"forn":"","cod":"C0431","adm":"MYCON","c":60026.0,"e":29190.0,"sched":[[128,443.0]]},{"forn":"","cod":"C0432","adm":"MYCON","c":60970.0,"e":29390.0,"sched":[[154,441.0]]},{"forn":"","cod":"C0433","adm":"MYCON","c":64410.0,"e":33290.0,"sched":[[147,446.0]]},{"forn":"","cod":"C0434","adm":"MYCON","c":65063.0,"e":29690.0,"sched":[[157,477.0]]},{"forn":"","cod":"C0435","adm":"MYCON","c":71004.0,"e":37690.0,"sched":[[155,482.0]]},{"forn":"","cod":"C0436","adm":"MYCON","c":71817.0,"e":35190.0,"sched":[[140,530.0]]},{"forn":"","cod":"C0437","adm":"MYCON","c":72067.0,"e":37190.0,"sched":[[139,520.0]]},{"forn":"","cod":"C0438","adm":"MYCON","c":72600.0,"e":38190.0,"sched":[[153,561.0]]},{"forn":"","cod":"C0439","adm":"MYCON","c":73100.0,"e":39290.0,"sched":[[153,555.0]]},{"forn":"","cod":"C0440","adm":"MYCON","c":84422.0,"e":41790.0,"sched":[[158,602.0]]},{"forn":"","cod":"C0441","adm":"MYCON","c":84422.0,"e":40890.0,"sched":[[149,637.0]]},{"forn":"","cod":"C0442","adm":"MYCON","c":84937.0,"e":40690.0,"sched":[[147,625.0]]},{"forn":"","cod":"C0443","adm":"MYCON","c":86633.0,"e":41790.0,"sched":[[158,597.0]]},{"forn":"","cod":"C0444","adm":"MYCON","c":87236.0,"e":42190.0,"sched":[[158,592.0]]},{"forn":"","cod":"C0445","adm":"MYCON","c":87238.0,"e":42490.0,"sched":[[147,612.0]]},{"forn":"","cod":"C0446","adm":"MYCON","c":87500.0,"e":44390.0,"sched":[[159,593.0]]},{"forn":"","cod":"C0447","adm":"MYCON","c":87795.0,"e":42290.0,"sched":[[147,611.0]]},{"forn":"","cod":"C0448","adm":"MYCON","c":88984.0,"e":42290.0,"sched":[[148,629.0]]},{"forn":"","cod":"C0449","adm":"MYCON","c":90640.0,"e":43990.0,"sched":[[151,622.0]]},{"forn":"","cod":"C0450","adm":"MYCON","c":96848.0,"e":44390.0,"sched":[[152,743.0]]},{"forn":"","cod":"C0451","adm":"MYCON","c":107221.0,"e":50190.0,"sched":[[152,775.0]]},{"forn":"","cod":"C0452","adm":"MYCON","c":107436.0,"e":52190.0,"sched":[[162,711.0]]},{"forn":"","cod":"C0453","adm":"MYCON","c":109379.0,"e":55590.0,"sched":[[190,642.0]]},{"forn":"","cod":"C0454","adm":"MYCON","c":121246.0,"e":67590.0,"sched":[[143,735.0]]},{"forn":"","cod":"C0455","adm":"MYCON","c":123200.0,"e":49900.0,"sched":[[133,819.0]]},{"forn":"","cod":"C0456","adm":"MYCON","c":180107.0,"e":84590.0,"sched":[[143,1308.0]]},{"forn":"","cod":"C0457","adm":"MYCON","c":222799.0,"e":109290.0,"sched":[[180,1409.0]]},{"forn":"","cod":"C0458","adm":"MYCON","c":235766.0,"e":108190.0,"sched":[[185,1514.0]]},{"forn":"","cod":"C0459","adm":"PORTO","c":49000.0,"e":24190.0,"sched":[[197,266.0]]},{"forn":"","cod":"C0460","adm":"PORTO","c":49500.0,"e":28290.0,"sched":[[225,231.5]]},{"forn":"","cod":"C0461","adm":"PORTO","c":49700.0,"e":24890.0,"sched":[[188,266.0]]},{"forn":"","cod":"C0462","adm":"PORTO","c":50500.0,"e":25290.0,"sched":[[192,258.0]]},{"forn":"","cod":"C0463","adm":"PORTO","c":51700.0,"e":25990.0,"sched":[[177,283.0]]},{"forn":"","cod":"C0464","adm":"PORTO","c":53500.0,"e":26590.0,"sched":[[197,287.0]]},{"forn":"","cod":"C0465","adm":"PORTO","c":55685.0,"e":34990.0,"sched":[[151,286.5]]},{"forn":"","cod":"C0466","adm":"PORTO","c":55718.0,"e":34990.0,"sched":[[152,287.5]]},{"forn":"","cod":"C0467","adm":"PORTO","c":56295.0,"e":34990.0,"sched":[[154,295.0]]},{"forn":"","cod":"C0468","adm":"PORTO","c":56678.0,"e":34990.0,"sched":[[154,287.0]]},{"forn":"","cod":"C0469","adm":"PORTO","c":56700.0,"e":34990.0,"sched":[[156,270.5]]},{"forn":"","cod":"C0470","adm":"PORTO","c":56720.0,"e":34990.0,"sched":[[155,289.0]]},{"forn":"","cod":"C0471","adm":"PORTO","c":61645.0,"e":38190.0,"sched":[[142,331.0]]},{"forn":"","cod":"C0472","adm":"PORTO","c":66705.0,"e":38190.0,"sched":[[137,481.0]]},{"forn":"","cod":"C0473","adm":"PORTO","c":70000.0,"e":29500.0,"sched":[[191,393.0]]},{"forn":"","cod":"C0474","adm":"PORTO","c":70000.0,"e":30290.0,"sched":[[189,449.0]]},{"forn":"","cod":"C0475","adm":"PORTO","c":70000.0,"e":34990.0,"sched":[[191,386.0]]},{"forn":"","cod":"C0476","adm":"PORTO","c":70000.0,"e":33990.0,"sched":[[192,463.0]]},{"forn":"","cod":"C0477","adm":"PORTO","c":70000.0,"e":34190.0,"sched":[[188,379.0]]},{"forn":"","cod":"C0478","adm":"PORTO","c":70000.0,"e":33590.0,"sched":[[195,380.0]]},{"forn":"","cod":"C0479","adm":"PORTO","c":70300.0,"e":34290.0,"sched":[[191,464.0]]},{"forn":"","cod":"C0480","adm":"PORTO","c":70300.0,"e":34990.0,"sched":[[191,386.0]]},{"forn":"","cod":"C0481","adm":"PORTO","c":70500.0,"e":38990.0,"sched":[[189,458.0]]},{"forn":"","cod":"C0482","adm":"PORTO","c":71000.0,"e":34590.0,"sched":[[189,458.0]]},{"forn":"","cod":"C0483","adm":"PORTO","c":71292.0,"e":41190.0,"sched":[[177,385.0]]},{"forn":"","cod":"C0484","adm":"PORTO","c":71600.0,"e":35590.0,"sched":[[164,424.0]]},{"forn":"","cod":"C0485","adm":"PORTO","c":71836.0,"e":52190.0,"sched":[[120,845.0]]},{"forn":"","cod":"C0486","adm":"PORTO","c":72800.0,"e":36190.0,"sched":[[189,371.0]]},{"forn":"","cod":"C0487","adm":"PORTO","c":73500.0,"e":28500.0,"sched":[[225,391.0]]},{"forn":"","cod":"C0488","adm":"PORTO","c":73500.0,"e":35990.0,"sched":[[189,437.0]]},{"forn":"","cod":"C0489","adm":"PORTO","c":73800.0,"e":31000.0,"sched":[[173,456.0]]},{"forn":"","cod":"C0490","adm":"PORTO","c":73900.0,"e":36590.0,"sched":[[189,370.0]]},{"forn":"","cod":"C0491","adm":"PORTO","c":74750.0,"e":39190.0,"sched":[[194,296.0]]},{"forn":"","cod":"C0492","adm":"PORTO","c":75000.0,"e":29000.0,"sched":[[227,383.0]]},{"forn":"","cod":"C0493","adm":"PORTO","c":76000.0,"e":35990.0,"sched":[[177,484.0]]},{"forn":"","cod":"C0494","adm":"PORTO","c":76200.0,"e":37590.0,"sched":[[164,450.0]]},{"forn":"","cod":"C0495","adm":"PORTO","c":76500.0,"e":38790.0,"sched":[[178,510.0]]},{"forn":"","cod":"C0496","adm":"PORTO","c":77200.0,"e":37990.0,"sched":[[164,530.0]]},{"forn":"","cod":"C0497","adm":"PORTO","c":77299.0,"e":59190.0,"sched":[[120,400.0]]},{"forn":"","cod":"C0498","adm":"PORTO","c":77495.0,"e":52190.0,"sched":[[118,510.0]]},{"forn":"","cod":"C0499","adm":"PORTO","c":77600.0,"e":37390.0,"sched":[[164,530.0]]},{"forn":"","cod":"C0500","adm":"PORTO","c":79500.0,"e":37590.0,"sched":[[166,537.0]]},{"forn":"","cod":"C0501","adm":"PORTO","c":83161.0,"e":40990.0,"sched":[[168,497.0]]},{"forn":"","cod":"C0502","adm":"PORTO","c":83931.0,"e":42290.0,"sched":[[120,523.0]]},{"forn":"","cod":"C0503","adm":"PORTO","c":84160.5,"e":33990.0,"sched":[[166,523.0]]},{"forn":"","cod":"C0504","adm":"PORTO","c":85298.0,"e":45990.0,"sched":[[189,530.0]]},{"forn":"","cod":"C0505","adm":"PORTO","c":87100.0,"e":38490.0,"sched":[[178,502.0]]},{"forn":"","cod":"C0506","adm":"PORTO","c":88200.0,"e":39890.0,"sched":[[166,608.0]]},{"forn":"","cod":"C0507","adm":"PORTO","c":90000.0,"e":42790.0,"sched":[[151,513.0]]},{"forn":"","cod":"C0508","adm":"PORTO","c":91302.0,"e":45690.0,"sched":[[120,523.0]]},{"forn":"","cod":"C0509","adm":"PORTO","c":92121.0,"e":45990.0,"sched":[[120,523.0]]},{"forn":"","cod":"C0510","adm":"PORTO","c":92353.0,"e":46190.0,"sched":[[120,523.0]]},{"forn":"","cod":"C0511","adm":"PORTO","c":92500.0,"e":47990.0,"sched":[[101,824.0]]},{"forn":"","cod":"C0512","adm":"PORTO","c":93379.0,"e":46590.0,"sched":[[120,523.0]]},{"forn":"","cod":"C0513","adm":"PORTO","c":93500.0,"e":46190.0,"sched":[[151,615.0]]},{"forn":"","cod":"C0514","adm":"PORTO","c":96368.0,"e":47990.0,"sched":[[120,523.0]]},{"forn":"","cod":"C0515","adm":"PORTO","c":98100.0,"e":56000.0,"sched":[[72,742.0]]},{"forn":"","cod":"C0516","adm":"PORTO","c":100000.0,"e":39000.0,"sched":[[189,643.0]]},{"forn":"","cod":"C0517","adm":"PORTO","c":100849.0,"e":48990.0,"sched":[[188,652.0]]},{"forn":"","cod":"C0518","adm":"PORTO","c":101000.0,"e":48990.0,"sched":[[189,527.0]]},{"forn":"","cod":"C0519","adm":"PORTO","c":101758.0,"e":52990.0,"sched":[[132,760.5]]},{"forn":"","cod":"C0520","adm":"PORTO","c":102600.0,"e":50190.0,"sched":[[225,463.0]]},{"forn":"","cod":"C0521","adm":"PORTO","c":104000.0,"e":39000.0,"sched":[[189,636.0]]},{"forn":"","cod":"C0522","adm":"PORTO","c":104061.0,"e":49790.0,"sched":[[166,671.0]]},{"forn":"","cod":"C0523","adm":"PORTO","c":104964.0,"e":51990.0,"sched":[[189,678.5]]},{"forn":"","cod":"C0524","adm":"PORTO","c":105000.0,"e":67035.0,"sched":[[54,852.0]]},{"forn":"","cod":"C0525","adm":"PORTO","c":105000.0,"e":46990.0,"sched":[[173,764.0]]},{"forn":"","cod":"C0526","adm":"PORTO","c":105420.0,"e":52800.0,"sched":[[177,702.0]]},{"forn":"","cod":"C0527","adm":"PORTO","c":107600.0,"e":47890.0,"sched":[[177,700.0]]},{"forn":"","cod":"C0528","adm":"PORTO","c":108413.0,"e":49590.0,"sched":[[129,849.0]]},{"forn":"","cod":"C0529","adm":"PORTO","c":110200.0,"e":48990.0,"sched":[[224,690.0]]},{"forn":"","cod":"C0530","adm":"PORTO","c":112000.0,"e":70990.0,"sched":[[151,670.0]]},{"forn":"","cod":"C0531","adm":"PORTO","c":113300.0,"e":53990.0,"sched":[[141,767.0]]},{"forn":"","cod":"C0532","adm":"PORTO","c":113522.0,"e":53490.0,"sched":[[112,1004.0]]},{"forn":"","cod":"C0533","adm":"PORTO","c":114000.0,"e":54590.0,"sched":[[129,680.0]]},{"forn":"","cod":"C0534","adm":"PORTO","c":119900.0,"e":83650.0,"sched":[[79,793.0]]},{"forn":"","cod":"C0535","adm":"PORTO","c":120685.0,"e":75190.0,"sched":[[146,717.0]]},{"forn":"","cod":"C0536","adm":"PORTO","c":120736.0,"e":79190.0,"sched":[[79,793.0]]},{"forn":"","cod":"C0537","adm":"PORTO","c":121999.0,"e":64700.0,"sched":[[162,772.0]]},{"forn":"","cod":"C0538","adm":"PORTO","c":122700.0,"e":56790.0,"sched":[[196,791.0]]},{"forn":"","cod":"C0539","adm":"PORTO","c":124000.0,"e":71480.0,"sched":[[75,957.0]]},{"forn":"","cod":"C0540","adm":"PORTO","c":125000.0,"e":73990.0,"sched":[[108,774.5]]},{"forn":"","cod":"C0541","adm":"PORTO","c":125000.0,"e":56990.0,"sched":[[155,813.0]]},{"forn":"","cod":"C0542","adm":"PORTO","c":133625.0,"e":53190.0,"sched":[[104,1394.0]]},{"forn":"","cod":"C0543","adm":"PORTO","c":134012.0,"e":59990.0,"sched":[[163,786.0]]},{"forn":"","cod":"C0544","adm":"PORTO","c":140000.0,"e":61990.0,"sched":[[194,897.0]]},{"forn":"","cod":"C0545","adm":"PORTO","c":140209.0,"e":64190.0,"sched":[[177,752.0]]},{"forn":"","cod":"C0546","adm":"PORTO","c":142000.0,"e":66490.0,"sched":[[192,742.0]]},{"forn":"","cod":"C0547","adm":"PORTO","c":144604.0,"e":66990.0,"sched":[[166,984.0]]},{"forn":"","cod":"C0548","adm":"PORTO","c":145000.0,"e":79190.0,"sched":[[226,709.0]]},{"forn":"","cod":"C0549","adm":"PORTO","c":147314.0,"e":99190.0,"sched":[[81,1266.0]]},{"forn":"","cod":"C0550","adm":"PORTO","c":147500.0,"e":68990.0,"sched":[[178,804.0]]},{"forn":"","cod":"C0551","adm":"PORTO","c":148200.0,"e":69290.0,"sched":[[178,804.0]]},{"forn":"","cod":"C0552","adm":"PORTO","c":150000.0,"e":58500.0,"sched":[[189,933.0]]},{"forn":"","cod":"C0553","adm":"PORTO","c":150000.0,"e":79990.0,"sched":[[91,982.0]]},{"forn":"","cod":"C0554","adm":"PORTO","c":150000.0,"e":65190.0,"sched":[[188,952.0]]},{"forn":"","cod":"C0555","adm":"PORTO","c":150000.0,"e":68190.0,"sched":[[195,946.0]]},{"forn":"","cod":"C0556","adm":"PORTO","c":150300.0,"e":71390.0,"sched":[[121,1344.5]]},{"forn":"","cod":"C0557","adm":"PORTO","c":150800.0,"e":69890.0,"sched":[[189,948.0]]},{"forn":"","cod":"C0558","adm":"PORTO","c":151382.0,"e":70890.0,"sched":[[189,947.0]]},{"forn":"","cod":"C0559","adm":"PORTO","c":154000.0,"e":86990.0,"sched":[[177,746.0]]},{"forn":"","cod":"C0560","adm":"PORTO","c":156000.0,"e":74000.0,"sched":[[150,930.0]]},{"forn":"","cod":"C0561","adm":"PORTO","c":158000.0,"e":66990.0,"sched":[[153,941.0]]},{"forn":"","cod":"C0562","adm":"PORTO","c":160028.5,"e":59990.0,"sched":[[96,1602.0]]},{"forn":"","cod":"C0563","adm":"PORTO","c":163000.0,"e":73000.0,"sched":[[189,869.0]]},{"forn":"","cod":"C0564","adm":"PORTO","c":164000.0,"e":83190.0,"sched":[[166,822.0]]},{"forn":"","cod":"C0565","adm":"PORTO","c":165000.0,"e":52250.0,"sched":[[59,2905.0]]},{"forn":"","cod":"C0566","adm":"PORTO","c":165000.0,"e":70990.0,"sched":[[170,1053.0]]},{"forn":"","cod":"C0567","adm":"PORTO","c":166907.5,"e":59990.0,"sched":[[165,1028.0]]},{"forn":"","cod":"C0568","adm":"PORTO","c":169000.0,"e":69000.0,"sched":[[148,1102.0]]},{"forn":"","cod":"C0569","adm":"PORTO","c":170200.0,"e":67190.0,"sched":[[192,1094.0]]},{"forn":"","cod":"C0570","adm":"PORTO","c":170700.0,"e":78490.0,"sched":[[148,1219.0]]},{"forn":"","cod":"C0571","adm":"PORTO","c":175000.0,"e":82190.0,"sched":[[175,936.0]]},{"forn":"","cod":"C0572","adm":"PORTO","c":175800.0,"e":82390.0,"sched":[[195,936.0]]},{"forn":"","cod":"C0573","adm":"PORTO","c":178960.0,"e":107190.0,"sched":[[177,960.0]]},{"forn":"","cod":"C0574","adm":"PORTO","c":190359.0,"e":88790.0,"sched":[[148,1160.0]]},{"forn":"","cod":"C0575","adm":"PORTO","c":196000.0,"e":85000.0,"sched":[[189,1025.0]]},{"forn":"","cod":"C0576","adm":"PORTO","c":196100.0,"e":89350.0,"sched":[[193,1063.0]]},{"forn":"","cod":"C0577","adm":"PORTO","c":200000.0,"e":93990.0,"sched":[[198,1256.0]]},{"forn":"","cod":"C0578","adm":"PORTO","c":200000.0,"e":90190.0,"sched":[[192,1299.0]]},{"forn":"","cod":"C0579","adm":"PORTO","c":203000.0,"e":108500.0,"sched":[[150,1168.0]]},{"forn":"","cod":"C0580","adm":"PORTO","c":203500.0,"e":78190.0,"sched":[[134,1658.0]]},{"forn":"","cod":"C0581","adm":"PORTO","c":203722.0,"e":105990.0,"sched":[[150,1226.5]]},{"forn":"","cod":"C0582","adm":"PORTO","c":209958.0,"e":100990.0,"sched":[[173,1525.5]]},{"forn":"","cod":"C0583","adm":"PORTO","c":211000.0,"e":95990.0,"sched":[[177,1422.0]]},{"forn":"","cod":"C0584","adm":"PORTO","c":211900.0,"e":97190.0,"sched":[[177,1385.0]]},{"forn":"","cod":"C0585","adm":"PORTO","c":212000.0,"e":95990.0,"sched":[[165,1324.5]]},{"forn":"","cod":"C0586","adm":"PORTO","c":220400.0,"e":99500.0,"sched":[[173,1202.0]]},{"forn":"","cod":"C0587","adm":"PORTO","c":220500.0,"e":86000.0,"sched":[[166,1449.0]]},{"forn":"","cod":"C0588","adm":"PORTO","c":220532.0,"e":123190.0,"sched":[[178,1146.0]]},{"forn":"","cod":"C0589","adm":"PORTO","c":229000.0,"e":138520.0,"sched":[[54,1809.0],[20,957.0]]},{"forn":"","cod":"C0590","adm":"PORTO","c":229300.0,"e":104990.0,"sched":[[164,1464.0]]},{"forn":"","cod":"C0591","adm":"PORTO","c":229720.0,"e":121190.0,"sched":[[177,1232.0]]},{"forn":"","cod":"C0592","adm":"PORTO","c":230000.0,"e":119000.0,"sched":[[154,1224.0]]},{"forn":"","cod":"C0593","adm":"PORTO","c":231042.0,"e":121190.0,"sched":[[177,1165.0]]},{"forn":"","cod":"C0594","adm":"PORTO","c":231100.0,"e":105390.0,"sched":[[164,1464.0]]},{"forn":"","cod":"C0595","adm":"PORTO","c":231100.0,"e":119990.0,"sched":[[165,1225.0]]},{"forn":"","cod":"C0596","adm":"PORTO","c":236000.0,"e":105990.0,"sched":[[189,1448.0]]},{"forn":"","cod":"C0597","adm":"PORTO","c":237132.0,"e":113990.0,"sched":[[152,1518.0]]},{"forn":"","cod":"C0598","adm":"PORTO","c":237132.0,"e":121000.0,"sched":[[151,1518.0]]},{"forn":"","cod":"C0599","adm":"PORTO","c":240850.0,"e":109750.0,"sched":[[194,1234.0]]},{"forn":"","cod":"C0600","adm":"PORTO","c":247000.0,"e":107415.0,"sched":[[166,1440.0]]},{"forn":"","cod":"C0601","adm":"PORTO","c":250100.0,"e":118990.0,"sched":[[198,1570.0]]},{"forn":"","cod":"C0602","adm":"PORTO","c":250300.0,"e":137990.0,"sched":[[142,1491.0]]},{"forn":"","cod":"C0603","adm":"PORTO","c":250500.0,"e":96000.0,"sched":[[192,1537.0]]},{"forn":"","cod":"C0604","adm":"PORTO","c":251300.0,"e":116190.0,"sched":[[198,1570.0]]},{"forn":"","cod":"C0605","adm":"PORTO","c":254740.0,"e":132990.0,"sched":[[139,1712.5]]},{"forn":"","cod":"C0606","adm":"PORTO","c":263000.0,"e":122990.0,"sched":[[166,1570.0]]},{"forn":"","cod":"C0607","adm":"PORTO","c":270100.0,"e":142990.0,"sched":[[166,1448.5]]},{"forn":"","cod":"C0608","adm":"PORTO","c":287200.0,"e":120000.0,"sched":[[173,1712.0]]},{"forn":"","cod":"C0609","adm":"PORTO","c":289140.0,"e":157990.0,"sched":[[134,1820.0]]},{"forn":"","cod":"C0610","adm":"PORTO","c":295200.0,"e":127990.0,"sched":[[177,2032.5]]},{"forn":"","cod":"C0611","adm":"PORTO","c":300000.0,"e":114000.0,"sched":[[191,1910.0]]},{"forn":"","cod":"C0612","adm":"PORTO","c":300639.0,"e":150400.0,"sched":[[189,1926.0]]},{"forn":"","cod":"C0613","adm":"PORTO","c":300866.0,"e":142990.0,"sched":[[189,1926.0]]},{"forn":"","cod":"C0614","adm":"PORTO","c":304905.0,"e":153990.0,"sched":[[166,2020.0]]},{"forn":"","cod":"C0615","adm":"PORTO","c":305000.0,"e":152990.0,"sched":[[134,1928.0]]},{"forn":"","cod":"C0616","adm":"PORTO","c":306254.0,"e":149190.0,"sched":[[166,2020.0]]},{"forn":"","cod":"C0617","adm":"PORTO","c":308100.0,"e":131490.0,"sched":[[165,2212.0]]},{"forn":"","cod":"C0618","adm":"PORTO","c":309100.0,"e":142990.0,"sched":[[188,1859.0]]},{"forn":"","cod":"C0619","adm":"PORTO","c":316200.0,"e":141890.0,"sched":[[178,2055.0]]},{"forn":"","cod":"C0620","adm":"PORTO","c":318549.0,"e":159300.0,"sched":[[160,2406.0]]},{"forn":"","cod":"C0621","adm":"PORTO","c":319181.0,"e":151190.0,"sched":[[161,2409.0]]},{"forn":"","cod":"C0622","adm":"PORTO","c":332000.0,"e":144305.0,"sched":[[178,1996.0]]},{"forn":"","cod":"C0623","adm":"PORTO","c":340000.0,"e":193990.0,"sched":[[155,1812.0]]},{"forn":"","cod":"C0624","adm":"PORTO","c":342500.0,"e":143990.0,"sched":[[144,2691.0]]},{"forn":"","cod":"C0625","adm":"PORTO","c":350000.0,"e":162000.0,"sched":[[227,1528.0]]},{"forn":"","cod":"C0626","adm":"PORTO","c":357000.0,"e":202000.0,"sched":[[112,1777.0]]},{"forn":"","cod":"C0627","adm":"PORTO","c":366000.0,"e":165000.0,"sched":[[224,1633.0]]},{"forn":"","cod":"C0628","adm":"PORTO","c":370000.0,"e":162000.0,"sched":[[175,2072.0]]},{"forn":"","cod":"C0629","adm":"PORTO","c":385000.0,"e":198990.0,"sched":[[143,2292.0]]},{"forn":"","cod":"C0630","adm":"PORTO","c":393624.0,"e":184290.0,"sched":[[166,2494.0]]},{"forn":"","cod":"C0631","adm":"PORTO","c":396000.0,"e":208990.0,"sched":[[165,2033.0]]},{"forn":"","cod":"C0632","adm":"PORTO","c":397940.0,"e":214990.0,"sched":[[129,2543.0]]},{"forn":"","cod":"C0633","adm":"PORTO","c":413500.0,"e":178000.0,"sched":[[178,2398.0]]},{"forn":"","cod":"C0634","adm":"PORTO","c":420000.0,"e":196990.0,"sched":[[194,2650.0]]},{"forn":"","cod":"C0635","adm":"PORTO","c":423000.0,"e":199000.0,"sched":[[170,2204.0]]},{"forn":"","cod":"C0636","adm":"PORTO","c":436000.0,"e":199990.0,"sched":[[194,2704.0]]},{"forn":"","cod":"C0637","adm":"PORTO","c":447000.0,"e":220190.0,"sched":[[225,1737.0]]},{"forn":"","cod":"C0638","adm":"PORTO","c":458000.0,"e":249990.0,"sched":[[154,2384.0]]},{"forn":"","cod":"C0639","adm":"PORTO","c":470000.0,"e":209990.0,"sched":[[173,2716.0]]},{"forn":"","cod":"C0640","adm":"PORTO","c":476000.0,"e":289990.0,"sched":[[145,2584.0]]},{"forn":"","cod":"C0641","adm":"PORTO","c":495870.0,"e":262190.0,"sched":[[111,3260.0]]},{"forn":"","cod":"C0642","adm":"PORTO","c":503000.0,"e":199000.0,"sched":[[198,3089.0]]},{"forn":"","cod":"C0643","adm":"PORTO","c":506000.0,"e":198000.0,"sched":[[177,3474.0]]},{"forn":"","cod":"C0644","adm":"PORTO","c":512100.0,"e":222700.0,"sched":[[136,3850.0]]},{"forn":"","cod":"C0645","adm":"PORTO","c":562000.0,"e":220000.0,"sched":[[172,3474.0]]},{"forn":"","cod":"C0646","adm":"PORTO","c":571500.0,"e":282790.0,"sched":[[166,3839.0]]},{"forn":"","cod":"C0647","adm":"PORTO","c":595000.0,"e":274990.0,"sched":[[189,3235.0]]},{"forn":"","cod":"C0648","adm":"PORTO","c":625980.0,"e":211750.0,"sched":[[10,9063.0],[71,7453.0]]},{"forn":"","cod":"C0649","adm":"PORTO","c":629000.0,"e":324990.0,"sched":[[165,3260.0]]},{"forn":"","cod":"C0650","adm":"PORTO","c":630000.0,"e":252190.0,"sched":[[179,4081.0]]},{"forn":"","cod":"C0651","adm":"PORTO","c":650000.0,"e":276990.0,"sched":[[190,3980.0]]},{"forn":"","cod":"C0652","adm":"PORTO","c":658500.0,"e":211750.0,"sched":[[69,9524.0]]},{"forn":"","cod":"C0653","adm":"PORTO","c":659000.0,"e":199000.0,"sched":[[69,9524.0]]},{"forn":"","cod":"C0654","adm":"PORTO","c":660194.0,"e":277190.0,"sched":[[165,4365.0]]},{"forn":"","cod":"C0655","adm":"PORTO","c":687450.0,"e":301500.0,"sched":[[139,4722.0]]},{"forn":"","cod":"C0656","adm":"PORTO","c":687574.0,"e":350800.0,"sched":[[139,4723.0]]},{"forn":"","cod":"C0657","adm":"PORTO","c":700000.0,"e":314000.0,"sched":[[188,3654.0]]},{"forn":"","cod":"C0658","adm":"PORTO","c":700000.0,"e":312000.0,"sched":[[189,3741.0]]},{"forn":"","cod":"C0659","adm":"PORTO","c":728550.0,"e":219000.0,"sched":[[7,10935.0],[74,9725.0]]},{"forn":"","cod":"C0660","adm":"PORTO","c":1003000.0,"e":414990.0,"sched":[[191,6160.0]]},{"forn":"","cod":"C0661","adm":"PORTO","c":1010000.0,"e":440190.0,"sched":[[166,6485.0]]},{"forn":"","cod":"C0662","adm":"PORTO","c":1030000.0,"e":457650.0,"sched":[[165,6173.0]]},{"forn":"","cod":"C0663","adm":"PORTO","c":1030000.0,"e":459990.0,"sched":[[165,6174.0]]},{"forn":"","cod":"C0664","adm":"PRIMO ROSSI","c":425500.0,"e":159990.0,"sched":[[161,3572.0]]},{"forn":"","cod":"C0665","adm":"PRIMO ROSSI","c":605534.0,"e":241190.0,"sched":[[200,3574.0]]},{"forn":"","cod":"C0666","adm":"RACON","c":43762.0,"e":23790.0,"sched":[[68,1332.0]]},{"forn":"","cod":"C0667","adm":"RACON","c":43762.0,"e":24190.0,"sched":[[68,1340.0]]},{"forn":"","cod":"C0668","adm":"RACON","c":50471.0,"e":17490.0,"sched":[[102,824.0]]},{"forn":"","cod":"C0669","adm":"RACON","c":54642.0,"e":17690.0,"sched":[[90,983.0]]},{"forn":"","cod":"C0670","adm":"RACON","c":60631.0,"e":25890.0,"sched":[[118,855.0]]},{"forn":"","cod":"C0671","adm":"RACON","c":74918.0,"e":35990.0,"sched":[[83,1347.0]]},{"forn":"","cod":"C0672","adm":"RACON","c":82805.0,"e":29190.0,"sched":[[52,1662.0]]},{"forn":"","cod":"C0673","adm":"RACON","c":99000.0,"e":43990.0,"sched":[[62,1989.0]]},{"forn":"","cod":"C0674","adm":"RACON","c":100025.0,"e":37190.0,"sched":[[45,2540.0]]},{"forn":"","cod":"C0675","adm":"RACON","c":105849.0,"e":71590.0,"sched":[[65,1925.0]]},{"forn":"","cod":"C0676","adm":"RACON","c":105849.0,"e":102290.0,"sched":[[44,1909.0]]},{"forn":"","cod":"C0677","adm":"RACON","c":109850.0,"e":50190.0,"sched":[[45,1620.0]]},{"forn":"","cod":"C0678","adm":"RACON","c":121210.0,"e":35390.0,"sched":[[62,2670.5]]},{"forn":"","cod":"C0679","adm":"RACON","c":121210.0,"e":35390.0,"sched":[[61,2742.0]]},{"forn":"","cod":"C0680","adm":"RACON","c":121450.0,"e":30190.0,"sched":[[61,2671.0]]},{"forn":"","cod":"C0681","adm":"RACON","c":121700.0,"e":29190.0,"sched":[[61,2743.0]]},{"forn":"","cod":"C0682","adm":"RACON","c":132302.0,"e":92990.0,"sched":[[45,1677.0]]},{"forn":"","cod":"C0683","adm":"RACON","c":134240.0,"e":93190.0,"sched":[[45,1717.0]]},{"forn":"","cod":"C0684","adm":"RACON","c":135000.0,"e":86790.0,"sched":[[193,576.0]]},{"forn":"","cod":"C0685","adm":"RACON","c":136200.0,"e":91790.0,"sched":[[192,573.0]]},{"forn":"","cod":"C0686","adm":"RACON","c":145295.0,"e":98390.0,"sched":[[45,1927.0]]},{"forn":"","cod":"C0687","adm":"RACON","c":194000.0,"e":64890.0,"sched":[[89,2115.0]]},{"forn":"","cod":"C0688","adm":"RACON","c":200000.0,"e":67190.0,"sched":[[45,5972.0]]},{"forn":"","cod":"C0689","adm":"RACON","c":262000.0,"e":89790.0,"sched":[[64,4279.0]]},{"forn":"","cod":"C0690","adm":"RACON","c":265350.0,"e":40990.0,"sched":[[25,13276.0]]},{"forn":"","cod":"C0691","adm":"RACON","c":265600.0,"e":75990.0,"sched":[[64,4806.0]]},{"forn":"","cod":"C0692","adm":"RACON","c":277610.0,"e":38590.0,"sched":[[34,10310.0]]},{"forn":"","cod":"C0693","adm":"RACON","c":292100.0,"e":156790.0,"sched":[[119,2202.0]]},{"forn":"","cod":"C0694","adm":"RACON","c":293780.0,"e":149390.0,"sched":[[138,2134.0]]},{"forn":"","cod":"C0695","adm":"RACON","c":305600.0,"e":70190.0,"sched":[[45,7934.0]]},{"forn":"","cod":"C0696","adm":"RACON","c":437057.0,"e":337290.0,"sched":[[45,4147.0]]},{"forn":"","cod":"C0697","adm":"RACON","c":451000.0,"e":224190.0,"sched":[[212,2546.0]]},{"forn":"","cod":"C0698","adm":"RACON","c":493000.0,"e":209990.0,"sched":[[69,8161.4]]},{"forn":"","cod":"C0699","adm":"RACON","c":531800.0,"e":305690.0,"sched":[[195,2938.0]]},{"forn":"","cod":"C0700","adm":"RACON","c":1017000.0,"e":385190.0,"sched":[[77,15979.0]]},{"forn":"","cod":"C0701","adm":"RACON","c":2000000.0,"e":730190.0,"sched":[[55,42344.0]]},{"forn":"","cod":"C0702","adm":"REMAZA","c":180000.0,"e":62190.0,"sched":[[75,2895.0]]},{"forn":"","cod":"C0703","adm":"REMAZA","c":390000.0,"e":139900.0,"sched":[[123,4046.0]]},{"forn":"","cod":"C0704","adm":"REMAZA","c":451000.0,"e":169590.0,"sched":[[55,8598.5]]},{"forn":"","cod":"C0705","adm":"REMAZA","c":465000.0,"e":144900.0,"sched":[[56,9700.46]]},{"forn":"","cod":"C0706","adm":"REMAZA","c":465000.0,"e":145590.0,"sched":[[56,9700.0]]},{"forn":"","cod":"C0707","adm":"REMAZA","c":550000.0,"e":208990.0,"sched":[[79,7663.5]]},{"forn":"","cod":"C0708","adm":"REMAZA","c":610000.0,"e":162190.0,"sched":[[31,24350.0]]},{"forn":"","cod":"C0709","adm":"REMAZA","c":657000.0,"e":150190.0,"sched":[[22,36628.0]]},{"forn":"","cod":"C0710","adm":"RODOBENS","c":57900.0,"e":25690.0,"sched":[[70,1464.0]]},{"forn":"","cod":"C0711","adm":"RODOBENS","c":60061.0,"e":22000.0,"sched":[[194,353.03]]},{"forn":"","cod":"C0712","adm":"RODOBENS","c":72200.0,"e":31690.0,"sched":[[198,476.0]]},{"forn":"","cod":"C0713","adm":"RODOBENS","c":82000.0,"e":37890.0,"sched":[[199,581.0]]},{"forn":"","cod":"C0714","adm":"RODOBENS","c":87705.0,"e":41490.0,"sched":[[145,719.0]]},{"forn":"","cod":"C0715","adm":"RODOBENS","c":87900.0,"e":37590.0,"sched":[[194,526.0]]},{"forn":"","cod":"C0716","adm":"RODOBENS","c":90500.0,"e":39900.0,"sched":[[154,528.43]]},{"forn":"","cod":"C0717","adm":"RODOBENS","c":95600.0,"e":40590.0,"sched":[[174,641.0]]},{"forn":"","cod":"C0718","adm":"RODOBENS","c":100000.0,"e":37900.0,"sched":[[211,644.02]]},{"forn":"","cod":"C0719","adm":"RODOBENS","c":100000.0,"e":37900.0,"sched":[[179,740.82]]},{"forn":"","cod":"C0720","adm":"RODOBENS","c":100000.0,"e":44590.0,"sched":[[50,2030.0]]},{"forn":"","cod":"C0721","adm":"RODOBENS","c":100000.0,"e":42290.0,"sched":[[184,673.0]]},{"forn":"","cod":"C0722","adm":"RODOBENS","c":100034.0,"e":37900.0,"sched":[[203,644.02]]},{"forn":"","cod":"C0723","adm":"RODOBENS","c":100234.0,"e":37500.0,"sched":[[212,655.59]]},{"forn":"","cod":"C0724","adm":"RODOBENS","c":101300.0,"e":48990.0,"sched":[[210,655.0]]},{"forn":"","cod":"C0725","adm":"RODOBENS","c":101500.0,"e":42890.0,"sched":[[171,727.0]]},{"forn":"","cod":"C0726","adm":"RODOBENS","c":101800.0,"e":44390.0,"sched":[[210,655.0]]},{"forn":"","cod":"C0727","adm":"RODOBENS","c":101960.0,"e":37900.0,"sched":[[204,647.45]]},{"forn":"","cod":"C0728","adm":"RODOBENS","c":103900.0,"e":43690.0,"sched":[[196,638.0]]},{"forn":"","cod":"C0729","adm":"RODOBENS","c":104800.0,"e":44190.0,"sched":[[180,692.0]]},{"forn":"","cod":"C0730","adm":"RODOBENS","c":105858.0,"e":39500.0,"sched":[[198,681.76]]},{"forn":"","cod":"C0731","adm":"RODOBENS","c":106618.0,"e":39900.0,"sched":[[201,682.29]]},{"forn":"","cod":"C0732","adm":"RODOBENS","c":106900.0,"e":44890.0,"sched":[[201,638.0]]},{"forn":"","cod":"C0733","adm":"RODOBENS","c":107065.0,"e":40900.0,"sched":[[195,655.47]]},{"forn":"","cod":"C0734","adm":"RODOBENS","c":107200.0,"e":44990.0,"sched":[[188,674.0]]},{"forn":"","cod":"C0735","adm":"RODOBENS","c":107300.0,"e":39500.0,"sched":[[198,637.0]]},{"forn":"","cod":"C0736","adm":"RODOBENS","c":107389.0,"e":40900.0,"sched":[[196,689.69]]},{"forn":"","cod":"C0737","adm":"RODOBENS","c":107909.0,"e":40900.0,"sched":[[167,772.04]]},{"forn":"","cod":"C0738","adm":"RODOBENS","c":108600.0,"e":46190.0,"sched":[[160,902.0]]},{"forn":"","cod":"C0739","adm":"RODOBENS","c":109300.0,"e":45390.0,"sched":[[169,737.0]]},{"forn":"","cod":"C0740","adm":"RODOBENS","c":110000.0,"e":38190.0,"sched":[[53,2089.0]]},{"forn":"","cod":"C0741","adm":"RODOBENS","c":110000.0,"e":38190.0,"sched":[[57,2019.0]]},{"forn":"","cod":"C0742","adm":"RODOBENS","c":110050.81,"e":42900.0,"sched":[[196,655.39]]},{"forn":"","cod":"C0743","adm":"RODOBENS","c":112700.0,"e":46390.0,"sched":[[180,685.0]]},{"forn":"","cod":"C0744","adm":"RODOBENS","c":113024.0,"e":43900.0,"sched":[[180,701.96]]},{"forn":"","cod":"C0745","adm":"RODOBENS","c":114500.0,"e":47190.0,"sched":[[189,692.0]]},{"forn":"","cod":"C0746","adm":"RODOBENS","c":115682.0,"e":44900.0,"sched":[[182,725.31]]},{"forn":"","cod":"C0747","adm":"RODOBENS","c":123000.0,"e":44990.0,"sched":[[172,948.0]]},{"forn":"","cod":"C0748","adm":"RODOBENS","c":125900.0,"e":50190.0,"sched":[[161,806.0]]},{"forn":"","cod":"C0749","adm":"RODOBENS","c":126900.0,"e":52590.0,"sched":[[169,920.0]]},{"forn":"","cod":"C0750","adm":"RODOBENS","c":135500.0,"e":58990.0,"sched":[[162,759.0]]},{"forn":"","cod":"C0751","adm":"RODOBENS","c":136295.0,"e":53900.0,"sched":[[129,862.01],[61,782.2]]},{"forn":"","cod":"C0752","adm":"RODOBENS","c":138375.0,"e":59890.0,"sched":[[186,1075.0]]},{"forn":"","cod":"C0753","adm":"RODOBENS","c":138838.0,"e":52900.0,"sched":[[161,1053.78]]},{"forn":"","cod":"C0754","adm":"RODOBENS","c":140668.1,"e":54900.0,"sched":[[156,1053.78]]},{"forn":"","cod":"C0755","adm":"RODOBENS","c":147074.0,"e":54900.0,"sched":[[165,936.38]]},{"forn":"","cod":"C0756","adm":"RODOBENS","c":147100.0,"e":60290.0,"sched":[[201,1001.0]]},{"forn":"","cod":"C0757","adm":"RODOBENS","c":147400.0,"e":59190.0,"sched":[[173,1205.0]]},{"forn":"","cod":"C0758","adm":"RODOBENS","c":147526.0,"e":69900.0,"sched":[[65,1454.73]]},{"forn":"","cod":"C0759","adm":"RODOBENS","c":155000.0,"e":65190.0,"sched":[[198,986.0]]},{"forn":"","cod":"C0760","adm":"RODOBENS","c":191000.0,"e":87190.0,"sched":[[139,1317.0]]},{"forn":"","cod":"C0761","adm":"RODOBENS","c":202000.0,"e":83190.0,"sched":[[203,1376.0]]},{"forn":"","cod":"C0762","adm":"RODOBENS","c":251500.0,"e":103590.0,"sched":[[173,1753.0]]},{"forn":"","cod":"C0763","adm":"RODOBENS","c":251600.0,"e":104190.0,"sched":[[197,1582.0]]},{"forn":"","cod":"C0764","adm":"RODOBENS","c":257000.0,"e":120490.0,"sched":[[186,1725.0]]},{"forn":"","cod":"C0765","adm":"RODOBENS","c":265100.0,"e":109590.0,"sched":[[169,3528.0]]},{"forn":"","cod":"C0766","adm":"RODOBENS","c":302000.0,"e":118990.0,"sched":[[166,2415.0]]},{"forn":"","cod":"C0767","adm":"RODOBENS","c":352800.0,"e":143590.0,"sched":[[211,2142.0]]},{"forn":"","cod":"C0768","adm":"RODOBENS","c":402000.0,"e":174990.0,"sched":[[177,2740.0]]},{"forn":"","cod":"C0769","adm":"RODOBENS","c":575965.0,"e":231620.0,"sched":[[177,3470.0]]},{"forn":"","cod":"C0770","adm":"SANTANDER","c":72300.0,"e":27000.0,"sched":[[203,413.0]]},{"forn":"","cod":"C0771","adm":"SANTANDER","c":76595.0,"e":39490.0,"sched":[[190,445.5]]},{"forn":"","cod":"C0772","adm":"SANTANDER","c":93200.0,"e":37000.0,"sched":[[194,496.0]]},{"forn":"","cod":"C0773","adm":"SANTANDER","c":97000.0,"e":42490.0,"sched":[[194,501.0]]},{"forn":"","cod":"C0774","adm":"SANTANDER","c":100000.0,"e":48990.0,"sched":[[112,713.0]]},{"forn":"","cod":"C0775","adm":"SANTANDER","c":106000.0,"e":39500.0,"sched":[[225,565.0]]},{"forn":"","cod":"C0776","adm":"SANTANDER","c":110000.0,"e":45590.0,"sched":[[218,582.0]]},{"forn":"","cod":"C0777","adm":"SANTANDER","c":111000.0,"e":39000.0,"sched":[[115,1054.0]]},{"forn":"","cod":"C0778","adm":"SANTANDER","c":120000.0,"e":48000.0,"sched":[[194,633.0]]},{"forn":"","cod":"C0779","adm":"SANTANDER","c":143248.0,"e":69690.0,"sched":[[73,2192.5]]},{"forn":"","cod":"C0780","adm":"SANTANDER","c":150200.0,"e":57000.0,"sched":[[160,918.0]]},{"forn":"","cod":"C0781","adm":"SANTANDER","c":157242.0,"e":69490.0,"sched":[[182,986.0]]},{"forn":"","cod":"C0782","adm":"SANTANDER","c":168000.0,"e":70400.0,"sched":[[178,1040.0]]},{"forn":"","cod":"C0783","adm":"SANTANDER","c":195500.0,"e":83450.0,"sched":[[109,1663.0]]},{"forn":"","cod":"C0784","adm":"SANTANDER","c":195500.0,"e":81990.0,"sched":[[109,1740.0]]},{"forn":"","cod":"C0785","adm":"SANTANDER","c":201600.0,"e":85990.0,"sched":[[114,1787.0]]},{"forn":"","cod":"C0786","adm":"SANTANDER","c":220000.0,"e":92390.0,"sched":[[179,1387.0]]},{"forn":"","cod":"C0787","adm":"SANTANDER","c":221000.0,"e":92990.0,"sched":[[157,1516.0]]},{"forn":"","cod":"C0788","adm":"SANTANDER","c":225300.0,"e":99500.0,"sched":[[123,1590.0]]},{"forn":"","cod":"C0789","adm":"SANTANDER","c":225609.0,"e":73990.0,"sched":[[70,4003.0]]},{"forn":"","cod":"C0790","adm":"SANTANDER","c":235000.0,"e":104000.0,"sched":[[160,1270.0]]},{"forn":"","cod":"C0791","adm":"SANTANDER","c":235214.0,"e":75190.0,"sched":[[69,4219.5]]},{"forn":"","cod":"C0792","adm":"SANTANDER","c":241520.0,"e":104550.0,"sched":[[152,1580.0]]},{"forn":"","cod":"C0793","adm":"SANTANDER","c":243750.0,"e":100990.0,"sched":[[152,1581.0]]},{"forn":"","cod":"C0794","adm":"SANTANDER","c":260000.0,"e":107990.0,"sched":[[152,1681.0]]},{"forn":"","cod":"C0795","adm":"SANTANDER","c":270000.0,"e":116000.0,"sched":[[181,1642.0]]},{"forn":"","cod":"C0796","adm":"SANTANDER","c":270000.0,"e":114990.0,"sched":[[181,1643.0]]},{"forn":"","cod":"C0797","adm":"SANTANDER","c":270823.0,"e":84590.0,"sched":[[63,5078.0]]},{"forn":"","cod":"C0798","adm":"SANTANDER","c":279152.0,"e":86190.0,"sched":[[63,5202.5]]},{"forn":"","cod":"C0799","adm":"SANTANDER","c":320000.0,"e":131990.0,"sched":[[184,1888.0]]},{"forn":"","cod":"C0800","adm":"SANTANDER","c":323850.0,"e":137500.0,"sched":[[182,1980.0]]},{"forn":"","cod":"C0801","adm":"SANTANDER","c":328700.0,"e":140950.0,"sched":[[182,1980.0]]},{"forn":"","cod":"C0802","adm":"SANTANDER","c":328700.0,"e":138990.0,"sched":[[182,1981.0]]},{"forn":"","cod":"C0803","adm":"SANTANDER","c":334000.0,"e":192000.0,"sched":[[78,2365.0]]},{"forn":"","cod":"C0804","adm":"SANTANDER","c":392000.0,"e":172250.0,"sched":[[151,2710.0]]},{"forn":"","cod":"C0805","adm":"SANTANDER","c":550000.0,"e":213190.0,"sched":[[79,7300.0]]},{"forn":"","cod":"C0806","adm":"SANTANDER","c":552350.0,"e":233690.0,"sched":[[179,3158.0]]},{"forn":"","cod":"C0807","adm":"SERELLO","c":71000.0,"e":35600.0,"sched":[[215,434.0]]},{"forn":"","cod":"C0808","adm":"SERELLO","c":74550.0,"e":34590.0,"sched":[[202,469.0]]},{"forn":"","cod":"C0809","adm":"SERELLO","c":77700.0,"e":38200.0,"sched":[[202,481.0]]},{"forn":"","cod":"C0810","adm":"SERELLO","c":78769.0,"e":36290.0,"sched":[[204,481.0]]},{"forn":"","cod":"C0811","adm":"SERELLO","c":83434.0,"e":38290.0,"sched":[[204,517.0]]},{"forn":"","cod":"C0812","adm":"SERELLO","c":99927.0,"e":44990.0,"sched":[[217,561.0]]},{"forn":"","cod":"C0813","adm":"SERELLO","c":106500.0,"e":47690.0,"sched":[[160,855.0]]},{"forn":"","cod":"C0814","adm":"SERELLO","c":106500.0,"e":52300.0,"sched":[[160,856.0]]},{"forn":"","cod":"C0815","adm":"SERELLO","c":114776.0,"e":51190.0,"sched":[[171,851.0]]},{"forn":"","cod":"C0816","adm":"SERELLO","c":122378.0,"e":58800.0,"sched":[[169,889.0]]},{"forn":"","cod":"C0817","adm":"SERELLO","c":142000.0,"e":62290.0,"sched":[[210,874.0]]},{"forn":"","cod":"C0818","adm":"SERELLO","c":204363.0,"e":89790.0,"sched":[[170,1503.0]]},{"forn":"","cod":"C0819","adm":"SERELLO","c":262488.0,"e":128700.0,"sched":[[198,1683.0]]},{"forn":"","cod":"C0820","adm":"SERELLO","c":313049.0,"e":140490.0,"sched":[[212,1683.0]]},{"forn":"","cod":"C0821","adm":"SERELLO","c":313049.0,"e":156600.0,"sched":[[212,1682.0]]},{"forn":"","cod":"C0822","adm":"SERELLO","c":355000.0,"e":154590.0,"sched":[[207,2264.0]]},{"forn":"","cod":"C0823","adm":"SERELLO","c":486020.0,"e":209290.0,"sched":[[209,2869.0]]},{"forn":"","cod":"C0824","adm":"SERELLO","c":486020.0,"e":238200.0,"sched":[[209,2870.0]]},{"forn":"","cod":"C0825","adm":"SERELLO","c":551734.0,"e":236290.0,"sched":[[199,3367.0]]},{"forn":"","cod":"C0826","adm":"SERELLO","c":569804.0,"e":243690.0,"sched":[[199,3373.0]]},{"forn":"","cod":"C0827","adm":"SERELLO","c":735000.0,"e":313390.0,"sched":[[199,4364.0]]},{"forn":"","cod":"C0828","adm":"SERVOPA","c":100500.0,"e":36500.0,"sched":[[162,660.0]]},{"forn":"","cod":"C0829","adm":"SERVOPA","c":102500.0,"e":36500.0,"sched":[[232,550.0]]},{"forn":"","cod":"C0830","adm":"SERVOPA","c":107300.0,"e":30200.0,"sched":[[196,713.0]]},{"forn":"","cod":"C0831","adm":"SERVOPA","c":200000.0,"e":86000.0,"sched":[[185,1071.0]]},{"forn":"","cod":"C0832","adm":"SERVOPA","c":268000.0,"e":112000.0,"sched":[[227,1312.0]]},{"forn":"","cod":"C0833","adm":"SERVOPA","c":300000.0,"e":109000.0,"sched":[[213,1716.0]]},{"forn":"","cod":"C0834","adm":"SERVOPA","c":600700.0,"e":235000.0,"sched":[[196,3326.0]]},{"forn":"","cod":"C0835","adm":"SICOOB","c":46900.0,"e":14900.0,"sched":[[141,355.0]]},{"forn":"","cod":"C0836","adm":"SICREDI","c":108200.0,"e":42200.0,"sched":[[99,824.29]]},{"forn":"","cod":"C0837","adm":"SICREDI","c":132995.0,"e":51900.0,"sched":[[119,1141.89]]},{"forn":"","cod":"C0838","adm":"SICREDI","c":231700.0,"e":112000.0,"sched":[[125,1368.0]]},{"forn":"","cod":"C0839","adm":"SICREDI","c":731250.0,"e":305250.0,"sched":[[118,5964.0]]},{"forn":"","cod":"C0840","adm":"UNIAO CATARINENSE","c":105864.0,"e":43190.0,"sched":[[224,551.5]]},{"forn":"","cod":"C0841","adm":"UNIAO CATARINENSE","c":107500.0,"e":33690.0,"sched":[[117,2126.5]]},{"forn":"","cod":"C0842","adm":"UNIAO CATARINENSE","c":131250.0,"e":52490.0,"sched":[[111,1513.5]]},{"forn":"","cod":"C0843","adm":"UNIAO CATARINENSE","c":167500.0,"e":66190.0,"sched":[[143,1477.0]]},{"forn":"","cod":"C0844","adm":"UNIAO CATARINENSE","c":214246.0,"e":100490.0,"sched":[[224,1299.0]]},{"forn":"","cod":"C0845","adm":"UNIAO CATARINENSE","c":282188.0,"e":123690.0,"sched":[[112,3267.0]]},{"forn":"","cod":"C0846","adm":"UNIAO CATARINENSE","c":291040.0,"e":133190.0,"sched":[[143,2296.5]]},{"forn":"","cod":"C0847","adm":"UNICOOB","c":154500.0,"e":63990.0,"sched":[[207,754.0]]},{"forn":"","cod":"C0848","adm":"UNICOOB","c":180950.0,"e":78550.0,"sched":[[207,960.0]]},{"forn":"","cod":"C0849","adm":"UNICOOB","c":377670.5,"e":171790.0,"sched":[[232,1718.0]]},{"forn":"","cod":"C0850","adm":"UNICOOB","c":516800.0,"e":288500.0,"sched":[[72,3433.0]]},{"forn":"","cod":"C0851","adm":"UNICOOB","c":876950.0,"e":354750.0,"sched":[[94,8121.0]]},{"forn":"","cod":"C0852","adm":"YAMAHA","c":84350.0,"e":30500.0,"sched":[[129,605.0]]},{"forn":"","cod":"C0853","adm":"YAMAHA","c":85000.0,"e":34000.0,"sched":[[226,414.0]]},{"forn":"","cod":"C0854","adm":"YAMAHA","c":102000.0,"e":38500.0,"sched":[[226,528.0]]},{"forn":"","cod":"C0855","adm":"YAMAHA","c":132900.0,"e":62000.0,"sched":[[116,861.0]]},{"forn":"","cod":"C0856","adm":"YAMAHA","c":150000.0,"e":59000.0,"sched":[[238,779.0]]},{"forn":"","cod":"C0857","adm":"YAMAHA","c":155000.0,"e":69000.0,"sched":[[231,832.0]]},{"forn":"","cod":"C0858","adm":"YAMAHA","c":218100.0,"e":84900.0,"sched":[[122,1820.0]]},{"forn":"","cod":"C0859","adm":"YAMAHA","c":232000.0,"e":93000.0,"sched":[[109,1864.0]]},{"forn":"","cod":"C0860","adm":"YAMAHA","c":320000.0,"e":169500.0,"sched":[[146,2064.0]]},{"forn":"","cod":"C0861","adm":"YAMAHA","c":345000.0,"e":142000.0,"sched":[[196,1873.0]]},{"forn":"","cod":"C0862","adm":"ZEMA","c":87432.0,"e":35390.0,"sched":[[124,754.5]]},{"forn":"","cod":"C0863","adm":"ZEMA","c":89985.0,"e":36390.0,"sched":[[125,939.0]]},{"forn":"","cod":"C0864","adm":"ZEMA","c":176802.0,"e":70490.0,"sched":[[142,1509.0]]},{"forn":"","cod":"C0865","adm":"ZEMA","c":209136.0,"e":83390.0,"sched":[[141,1960.0]]},{"forn":"","cod":"C0866","adm":"ZEMA","c":209137.0,"e":94200.0,"sched":[[142,2099.0]]},{"forn":"","cod":"C0867","adm":"ZEMA","c":228315.0,"e":90490.0,"sched":[[142,1943.0]]},{"forn":"","cod":"C0868","adm":"ZEMA","c":296924.0,"e":117890.0,"sched":[[142,2572.0]]},{"forn":"","cod":"C0869","adm":"ZEMA","c":348902.0,"e":138190.0,"sched":[[136,3100.0]]},{"forn":"","cod":"C0870","adm":"ZEMA","c":360000.0,"e":137890.0,"sched":[[137,2976.0]]},{"forn":"","cod":"C0871","adm":"ZEMA","c":590224.0,"e":228390.0,"sched":[[129,5523.0]]}];
+const SEG=['#144E63','#2E8AAB','#5AAAC6','#E8721C'];
+let ULT=[];
+
+const brl=n=>Math.round(n).toLocaleString('pt-BR');
+const parse=s=>{const d=String(s).replace(/[^\d]/g,'');return d?parseInt(d,10):0;};
+const dif=(c,a)=>{const d=Math.round(c-a);
+ if(Math.abs(d)<1000)return 'fecha no valor pedido';
+ return d>0?'R$ '+brl(d)+' acima do pedido':'R$ '+brl(-d)+' abaixo do pedido';};
+
+function stats(){
+ document.getElementById('cCotas').textContent=dedup(COTAS).length;
+}
+stats();
+
+['cred','ent','par'].forEach(id=>{const el=document.getElementById(id);
+ el.addEventListener('blur',()=>{const v=parse(el.value);el.value=v?brl(v):'';});});
+
+/* ============ MOTOR ============ */
+const mesesDe=sc=>sc.reduce((s,x)=>s+x[0],0);
+
+/* taxa efetiva mensal — o custo real do dinheiro na cota */
+function vplTaxa(r,cred,entr,sched){
+ let v=cred-entr, off=0;
+ for(const [n,p] of sched){
+  const pv = r<1e-9 ? p*n : p*(1-Math.pow(1+r,-n))/r;
+  v -= pv*Math.pow(1+r,-off); off+=n;
+ }
+ return v;
+}
+function taxaMensal(cred,entr,sched){
+ if(entr>=cred) return null;
+ if(vplTaxa(0,cred,entr,sched)>0) return null;
+ let lo=0,hi=0.20;
+ for(let i=0;i<60;i++){const m=(lo+hi)/2;
+  if(vplTaxa(m,cred,entr,sched)<0) lo=m; else hi=m;}
+ return (lo+hi)/2;
+}
+
+/* cota repetida -> fica so a mais barata */
+function dedup(lista){
+ const g={};
+ lista.forEach(c=>{
+  const k=c.adm+'|'+Math.round(c.c/500)*500+'|'+
+   c.sched.map(x=>x[0]+':'+Math.round(x[1])).join(',');
+  if(!g[k]||c.e<g[k].e) g[k]=c;
+ });
+ return Object.values(g);
+}
+function valorNoMes(sc,m){let a=0;for(const [n,v] of sc){a+=n;if(m<=a)return v;}return 0;}
+function cronograma(cotas){
+ const bp=new Set();
+ cotas.forEach(c=>{let a=0;c.sched.forEach(x=>{a+=x[0];bp.add(a);});});
+ const pts=[...bp].sort((a,b)=>a-b), br=[]; let ini=1;
+ for(const fim of pts){
+  const v=cotas.reduce((s,c)=>s+valorNoMes(c.sched,fim),0);
+  if(v>0) br.push({de:ini,ate:fim,v}); ini=fim+1;
+ }
+ const m=[]; br.forEach(f=>{const l=m[m.length-1];
+  if(l&&Math.round(l.v)===Math.round(f.v)) l.ate=f.ate; else m.push({...f});});
+ return m;
+}
+
+/* qual faixa de credito e possivel com a entrada informada */
+function faixaPossivel(entrada,com){
+ const k=com/100;
+ const pool=dedup(COTAS).filter(c=>(!ADM_SEL.size||ADM_SEL.has(c.adm)));
+ const G={}; pool.forEach(c=>{(G[c.adm]=G[c.adm]||[]).push(c);});
+ let mn=Infinity, mx=0;
+ Object.values(G).forEach(ps=>{
+  ps.filter(c=>c.e+c.c*k<=entrada).forEach(c=>{ if(c.c<mn) mn=c.c; });
+  const ord=ps.slice().sort((a,b)=>(a.e/a.c)-(b.e/b.c));
+  let c=0,e=0,n=0;
+  for(const x of ord){
+   if(n>=3) break;
+   const nc=c+x.c, ne=e+x.e;
+   if(ne+nc*k<=entrada){ c=nc; e=ne; n++; }
+  }
+  if(c>mx) mx=c;
+ });
+ return (mn===Infinity||mx===0) ? null : {min:mn,max:mx};
+}
+
+function montar(alvo,entrada,parMax,com){
+ const teto=alvo*1.20, piso=alvo*0.97, k=com/100, res=[];
+ const ok=cb=>{
+  const c=cb.reduce((s,x)=>s+x.c,0); if(c<piso||c>teto)return;
+  const e=cb.reduce((s,x)=>s+x.e,0), ec=e+c*k; if(ec>entrada)return;
+  const fx=cronograma(cb);
+  const pico=Math.max(...fx.map(x=>x.v)), vale=Math.min(...fx.map(x=>x.v));
+  if(parMax&&pico>parMax)return;
+  const tx=taxaMensal(c,ec,fx.map(x=>[x.ate-x.de+1,x.v]));
+  if(tx===null)return;
+  res.push({cotas:cb,c,e,ec,com:c*k,adm:cb[0].adm,pico,vale,faixas:fx,taxa:tx,
+   prazo:Math.max(...cb.map(x=>mesesDe(x.sched)))});
+ };
+ const G={};
+ dedup(COTAS).filter(c=>c.e+c.c*k<=entrada&&c.c<=teto
+   &&(!ADM_SEL.size||ADM_SEL.has(c.adm)))
+  .forEach(c=>{(G[c.adm]=G[c.adm]||[]).push(c);});
+ Object.values(G).forEach(pool=>{
+  pool.sort((a,b)=>a.c-b.c);
+  for(let i=0;i<pool.length;i++){ ok([pool[i]]);
+   for(let j=i+1;j<pool.length;j++){
+    if(pool[i].c+pool[j].c>teto)break; ok([pool[i],pool[j]]);
+    for(let m=j+1;m<pool.length;m++){
+     if(pool[i].c+pool[j].c+pool[m].c>teto)break; ok([pool[i],pool[j],pool[m]]);
+    }}}});
+ res.sort((a,b)=>a.taxa-b.taxa||a.ec-b.ec||Math.abs(a.c-alvo)-Math.abs(b.c-alvo));
+ const sel=[],pa={};
+ for(const p of res){ pa[p.adm]=pa[p.adm]||0;
+  if(pa[p.adm]>=2) continue; pa[p.adm]++; sel.push(p); if(sel.length>=6)break; }
+ return sel.length?sel:res.slice(0,6);
+}
+const nFx=f=>f.ate-f.de+1;
+const txtParc=p=> p.faixas.map(f=>nFx(f)+'x R$ '+brl(f.v)).join(' · ');
+
+/* ============ RENDER ============ */
+function render(){
+ const alvo=parse(cred.value),entrada=parse(ent.value),parMax=parse(par.value);
+ const com=parseFloat(String(document.getElementById('com').value).replace(',','.'))||0;
+ note.innerHTML='';
+ if(!alvo||!entrada){out.innerHTML='<div class="empty"><h3>Faltam dados</h3>'+
+  '<p>Preencha crédito desejado e entrada disponível.</p></div>';return;}
+ const pct=entrada/alvo*100, mn=(Math.min(...COTAS.map(c=>c.e/c.c))+com/100)*100;
+ if(pct<mn) note.innerHTML='<div class="warn">A entrada informada é '+pct.toFixed(1)+
+  '% do crédito. A cota mais barata da base pede '+mn.toFixed(1)+
+  '%. Juntar cotas não baixa esse percentual — a média é ponderada.</div>';
+ const ps=montar(alvo,entrada,parMax,com).slice(0,6);
+ ULT=ps;
+ if(!ps.length){
+  const fp=faixaPossivel(entrada,com);
+  out.innerHTML='<div class="empty"><h3>Nenhuma composição fecha</h3>'+
+  '<p>Alvo de R$ '+brl(alvo)+' com entrada de até R$ '+brl(entrada)+
+  (parMax?' e parcela até R$ '+brl(parMax):'')+', incluindo sua comissão de '+com+'%.</p>'+
+  (fp?'<p class="faixa">Com essa entrada'+(ADM_SEL.size?' e esse filtro':'')+
+   ', o crédito possível vai de <strong>R$ '+brl(fp.min)+'</strong> a '+
+   '<strong>R$ '+brl(fp.max)+'</strong>.</p>':'')+
+  '<p>Lembrando que só é possível juntar cotas da mesma administradora.</p>'+
+  (ADM_SEL.size?'<p><strong>O filtro está limitado a '+[...ADM_SEL].join(', ')+
+   '.</strong> Limpe o filtro para ver todas.</p>':'')+'</div>';return;}
+ out.innerHTML='<div class="cnt">'+ps.length+' composições — da mais próxima do alvo</div>'+
+  ps.map((p,i)=>card(p,i,alvo)).join('');
+}
+
+function card(p,i,alvo){
+ const max=Math.max(p.c,alvo);
+ const segs=p.cotas.map((c,k)=>{const w=c.c/max*100;
+  return '<div class="seg" style="width:'+w+'%;background:'+SEG[k%4]+'">'+
+   (w>14?'<span>'+c.adm+'</span>':'')+'</div>';}).join('');
+ const ls=p.cotas.map((c,k)=>
+  '<tr><td><span class="dot" style="background:'+SEG[k%4]+'"></span>'+
+  '<span class="nm">'+c.adm+'</span> <span class="cd">'+c.cod+'</span>'+
+  '</td>'+
+  '<td>'+brl(c.c)+'</td><td>'+brl(c.e)+'</td>'+
+  '<td>'+c.sched.map(x=>x[0]+'x '+brl(x[1])).join(' + ')+'</td></tr>').join('');
+ const parc=txtParc(p);
+ return '<div class="prop"><div class="ph"><div>'+
+  '<div class="rk">'+String(i+1).padStart(2,'0')+' · '+p.adm+' · '+p.cotas.length+
+  (p.cotas.length>1?' cotas':' cota')+'</div>'+
+  '<div class="big">R$ '+brl(p.c)+'</div></div>'+
+  '<div class="side">entrada cliente R$ '+brl(p.ec)+' ('+(p.ec/p.c*100).toFixed(1)+'%)<br>'+
+  '<b>sua comissão R$ '+brl(p.com)+'</b><br>'+parc+' · '+p.prazo+' meses</div></div>'+
+  '<div class="bar">'+segs+'<div class="tg" style="left:'+(alvo/max*100)+'%"></div></div>'+
+  '<div class="bf">'+dif(p.c,alvo)+'</div>'+
+  '<table><thead><tr><th>Administradora</th><th>Crédito</th>'+
+  '<th>Custo da cota</th><th>Parcelas</th></tr></thead><tbody>'+ls+'</tbody></table>'+
+  '<div class="acts"><button class="gh" onclick="zap('+i+')">Texto p/ WhatsApp</button>'+
+  '<button class="gh" onclick="reserva('+i+')">Resumo interno</button>'+
+  '<button class="gh p" onclick="pdf('+i+')">Proposta do cliente</button></div></div>';
+}
+
+/* ============ PDFs ============ */
+const HEAD=(t,s,d)=>'<div class="fh"><div><div class="fm">ABC·CRED</div>'+
+ '<div class="fs">'+s+'</div></div><div class="fd">'+d+'</div></div>';
+
+function abrir(){ folha.classList.add('on'); window.scrollTo(0,0);
+ document.body.style.overflow='hidden';
+ tip.textContent='Baixar PDF gera o arquivo direto. Imprimir usa o sistema do aparelho.';
+}
+function fechar(){ folha.classList.remove('on'); document.body.style.overflow=''; }
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar();});
+
+let DOC=null;
+function pdf(i){
+ const p=ULT[i];if(!p)return;
+ const cli=document.getElementById('cli').value.trim(), hoje=new Date().toLocaleDateString('pt-BR');
+ const ls=p.cotas.map((c,k)=>'<tr><td>'+c.adm+' · cota '+(k+1)+'</td>'+
+  '<td>R$ '+brl(c.c)+'</td><td>R$ '+brl(c.e*p.ec/p.e)+'</td>'+
+  '<td>'+c.sched.map(x=>x[0]+'x R$ '+brl(x[1])).join(' + ')+'</td></tr>').join('');
+ doc.innerHTML=HEAD('','ESPECIALISTA EM CRÉDITO',hoje)+
+  (cli?'<p class="fp">Proposta preparada para <strong>'+cli+'</strong></p>':'')+
+  '<h2 class="ft">Carta de crédito contemplada — imóveis</h2>'+
+  '<div class="fb fb3"><div><span>Crédito total</span><strong>R$ '+brl(p.c)+'</strong></div>'+
+  '<div><span>Entrada</span><strong>R$ '+brl(p.ec)+'</strong></div>'+
+  '<div><span>Prazo total</span><strong>'+p.prazo+' meses</strong></div></div>'+
+  '<p class="fp"><strong>Parcelas</strong></p>'+
+  '<table class="fT fE"><tbody>'+p.faixas.map(f=>'<tr><td>'+nFx(f)+
+  ' parcelas</td><td>R$ '+brl(f.v)+'</td></tr>').join('')+'</tbody></table>'+
+  '<p class="fp">Composição com '+p.cotas.length+(p.cotas.length>1?' cotas':' cota')+
+  ' da administradora <strong>'+p.adm+'</strong>:</p>'+
+  '<table class="fT"><thead><tr><th>Cota</th><th>Crédito</th><th>Entrada</th>'+
+  '<th>Parcelas</th></tr></thead><tbody>'+ls+
+  '<tr class="fTt"><td>Total</td><td>R$ '+brl(p.c)+'</td><td>R$ '+brl(p.ec)+
+  '</td><td>'+p.prazo+' meses</td></tr></tbody></table>'+
+  '<div class="fpe"><p>Valores sujeitos à confirmação de disponibilidade junto à '+
+  'administradora no momento do fechamento.</p>'+
+  '<p>As parcelas incluem taxa de administração, não juros.</p>'+
+  '<p>A cessão de direitos da cota contemplada está sujeita à análise e aprovação de '+
+  'crédito pela administradora.</p>'+
+  '<p>Taxa de transferência cobrada pela administradora, sujeita a consulta — varia '+
+  'conforme a administradora e é de responsabilidade do comprador.</p>'+
+  '<p>Este documento é uma simulação e não constitui contrato.</p></div>';
+ DOC={t:'p',p,cli};
+ abrir();
+}
+
+function reserva(i){
+ const p=ULT[i];if(!p)return;
+ const cli=document.getElementById('cli').value.trim()||'(sem nome)';
+ const hoje=new Date().toLocaleDateString('pt-BR');
+ const ls=p.cotas.map(c=>'<tr><td><strong>'+c.forn+'</strong></td><td>'+c.cod+'</td>'+
+  '<td>R$ '+brl(c.c)+'</td><td>R$ '+brl(c.e)+'</td>'+
+  '<td>'+c.sched.map(x=>x[0]+'x R$ '+brl(x[1])).join(' + ')+'</td></tr>').join('');
+ doc.innerHTML=HEAD('','RESUMO INTERNO',hoje)+
+  '<div class="int">Uso interno — não enviar ao cliente.</div>'+
+  '<p class="fp">Cliente: <strong>'+cli+'</strong> · '+p.cotas.length+
+  (p.cotas.length>1?' cotas ':' cota ')+'da administradora <strong>'+p.adm+'</strong></p>'+
+  '<div class="fb"><div><span>Crédito</span><strong>R$ '+brl(p.c)+'</strong></div>'+
+  '<div><span>Custo da cota</span><strong>R$ '+brl(p.e)+'</strong></div>'+
+  '<div><span>Sua comissão</span><strong>R$ '+brl(p.com)+'</strong></div>'+
+  '<div><span>Entrada do cliente</span><strong>R$ '+brl(p.ec)+'</strong></div></div>'+
+  '<p class="fp">Entrada do cliente: <strong>R$ '+brl(p.ec)+'</strong> \u00b7 '+
+  '</p>'+
+  '<table class="fT"><thead><tr><th>Cota</th><th>Administradora</th>'+
+  '<th>Crédito</th><th>Custo da cota</th><th>Parcelas</th></tr></thead><tbody>'+ls+
+  '<tr class="fTt"><td colspan="2">Total</td><td>R$ '+brl(p.c)+'</td><td>R$ '+brl(p.e)+
+  '</td><td>'+p.prazo+' meses</td></tr></tbody></table>'+
+  (()=>{const t=[];
+   if(!t.length) return '<p class="fp">Taxa de transferência: consultar antes de fechar. '+
+    'a administradora antes de fechar.</p>';
+   const st=t.reduce((s,c)=>s+c.taxa,0);
+   return '<p class="fp"><strong>Taxa de transferência</strong> (não está na entrada '+
+    'do cliente): '+t.map(c=>c.adm+' R$ '+brl(c.taxa)).join(' · ')+
+    ' — total R$ '+brl(st)+
+    (t.length<p.cotas.length?' <em>(faltam '+(p.cotas.length-t.length)+
+     ' cota(s) sem taxa informada)</em>':'')+'</p>';})()+
+  '<div class="fpe"><p><strong>Confirmar disponibilidade de cada cota antes de '+
+  'apresentar ao cliente.</strong></p></div>';
+ DOC={t:'r',p,cli};
+ abrir();
+}
+
+/* ============ TEXTO PARA WHATSAPP ============ */
+function zap(i){
+ const p=ULT[i]; if(!p)return;
+ const cli=document.getElementById('cli').value.trim();
+ const L=[];
+ if(cli) L.push('Oi, '+cli+'! Segue a opção que montei:');
+ else L.push('Segue a opção que montei:');
+ L.push('');
+ L.push('*Carta de crédito contemplada — imóveis*');
+ L.push('Administradora: '+p.adm);
+ L.push('Crédito: *R$ '+brl(p.c)+'*');
+ L.push('Entrada: *R$ '+brl(p.ec)+'*');
+ L.push('Prazo total: '+p.prazo+' meses');
+ L.push('');
+ L.push('Parcelas:');
+ p.faixas.forEach(f=>L.push('• '+nFx(f)+'x de R$ '+brl(f.v)));
+ if(p.cotas.length>1){
+  L.push('');
+  L.push('_Composição com '+p.cotas.length+' cotas da mesma administradora, '+
+   'somadas para faturar um único imóvel._');
+ }
+ L.push('');
+ L.push('_As parcelas incluem taxa de administração, não juros. '+
+  'Valores sujeitos à confirmação de disponibilidade e à análise de crédito '+
+  'pela administradora. Taxa de transferência à parte._');
+ const txt=L.join('\n');
+ navigator.clipboard.writeText(txt).then(()=>{
+  const b=event.target; const o=b.textContent;
+  b.textContent='✓ Copiado'; setTimeout(()=>{b.textContent=o;},1800);
+ }).catch(()=>{
+  doc.innerHTML='<h2 class="ft">Texto para WhatsApp</h2>'+
+   '<pre style="white-space:pre-wrap;font-family:Archivo;font-size:14px;'+
+   'background:#F4F7F8;padding:16px;border-radius:8px">'+
+   txt.replace(/</g,'&lt;')+'</pre>';
+  abrir();
+ });
+}
+
+/* ============ FILTRO DE ADMINISTRADORAS ============ */
+let ADM_SEL=new Set();
+function pintaAdm(){
+ const base=dedup(COTAS), cnt={};
+ base.forEach(c=>{cnt[c.adm]=(cnt[c.adm]||0)+1;});
+ const nomes=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
+ [...ADM_SEL].forEach(a=>{if(!cnt[a])ADM_SEL.delete(a);});
+ admList.innerHTML=nomes.map(a=>'<button class="adm-t'+(ADM_SEL.has(a)?' on':'')+
+  '" data-a="'+a+'">'+a+'<b>'+cnt[a]+'</b></button>').join('');
+ admList.querySelectorAll('.adm-t').forEach(b=>b.addEventListener('click',()=>{
+  const a=b.dataset.a;
+  if(ADM_SEL.has(a))ADM_SEL.delete(a); else ADM_SEL.add(a);
+  pintaAdm(); render();
+ }));
+ admCount.textContent = ADM_SEL.size
+  ? ADM_SEL.size+' de '+nomes.length+' selecionadas'
+  : 'todas as '+nomes.length+' administradoras';
+ peek();
+}
+function peek(){
+ const sel=[...ADM_SEL];
+ if(sel.length!==1){admPeek.innerHTML='';return;}
+ const adm=sel[0];
+ const cs=dedup(COTAS).filter(c=>c.adm===adm).sort((a,b)=>a.c-b.c);
+ if(!cs.length){admPeek.innerHTML='';return;}
+ const cmin=Math.min(...cs.map(c=>c.c)), cmax=Math.max(...cs.map(c=>c.c));
+ const linhas=cs.map(c=>'<tr data-k="'+c.forn+'|'+c.cod+'" class="pk'+
+  (MAN.has(c.forn+'|'+c.cod)?' sel':'')+'">'+
+  '<td><span class="bx">'+(MAN.has(c.forn+'|'+c.cod)?'✓':'')+'</span>R$ '+brl(c.c)+'</td>'+
+  '<td>R$ '+brl(c.e)+' <span class="fz">('+Math.round(c.e/c.c*100)+'%)</span></td>'+
+  '<td class="fz">'+c.sched.map(x=>x[0]+'x '+brl(x[1])).join(' + ')+'</td>'+
+  '</tr>').join('');
+ admPeek.innerHTML='<div class="peek"><div class="peek-h">'+cs.length+
+  ' cotas em '+adm+'<span>crédito de R$ '+brl(cmin)+' a R$ '+brl(cmax)+'</span></div>'+
+  '<div class="peek-b"><table><thead><tr><th>Crédito</th><th>Entrada</th>'+
+  '<th>Parcelas</th></tr></thead><tbody>'+linhas+
+  '</tbody></table></div></div>';
+ admPeek.querySelectorAll('tr.pk').forEach(tr=>tr.addEventListener('click',()=>{
+  const k=tr.dataset.k;
+  if(MAN.has(k))MAN.delete(k); else MAN.add(k);
+  peek(); manBar();
+ }));
+}
+
+/* ---- montagem manual: escolher cotas a dedo ---- */
+let MAN=new Set();
+function cotaPorChave(k){ return dedup(COTAS).find(c=>c.forn+'|'+c.cod===k); }
+function manBar(){
+ const cb=[...MAN].map(cotaPorChave).filter(Boolean);
+ if(!cb.length){ manual.innerHTML=''; return; }
+ const adms=new Set(cb.map(c=>c.adm));
+ const com=parseFloat(String(document.getElementById('com').value).replace(',','.'))||0;
+ const c=cb.reduce((s,x)=>s+x.c,0), e=cb.reduce((s,x)=>s+x.e,0), ec=e+c*com/100;
+ let aviso='';
+ if(adms.size>1) aviso='<div class="mw">Cotas de administradoras diferentes '+
+  '('+[...adms].join(', ')+') não podem ser somadas na mesma proposta.</div>';
+ manual.innerHTML='<div class="manbar">'+
+  '<div class="mi"><span>'+cb.length+(cb.length>1?' cotas':' cota')+'</span>'+
+   '<b>R$ '+brl(c)+'</b></div>'+
+  '<div class="mi"><span>entrada do cliente</span><b>R$ '+brl(ec)+'</b></div>'+
+  '<div class="mb">'+
+   (adms.size===1?'<button class="btn sm" id="manGo">Montar essa proposta</button>':'')+
+   '<button class="lk" id="manClr">limpar seleção</button></div></div>'+aviso;
+ const g=document.getElementById('manGo');
+ if(g) g.addEventListener('click',()=>montarManual(cb,com));
+ document.getElementById('manClr').addEventListener('click',()=>{
+  MAN.clear(); peek(); manBar();});
+}
+function montarManual(cb,com){
+ const k=com/100, c=cb.reduce((s,x)=>s+x.c,0), e=cb.reduce((s,x)=>s+x.e,0);
+ const fx=cronograma(cb), ec=e+c*k;
+ const tx=taxaMensal(c,ec,fx.map(x=>[x.ate-x.de+1,x.v]));
+ const p={cotas:cb,c,e,ec,com:c*k,adm:cb[0].adm,faixas:fx,
+  pico:Math.max(...fx.map(x=>x.v)),vale:Math.min(...fx.map(x=>x.v)),
+  taxa:tx===null?0:tx,prazo:Math.max(...cb.map(x=>mesesDe(x.sched)))};
+ ULT=[p];
+ rc0.textContent='Proposta montada à mão';
+ out.innerHTML=card(p,0,c);
+ out.scrollIntoView({behavior:'smooth',block:'start'});
+}
+admAll.addEventListener('click',()=>{
+ dedup(COTAS).forEach(c=>ADM_SEL.add(c.adm)); pintaAdm(); render();});
+admNone.addEventListener('click',()=>{ADM_SEL.clear(); pintaAdm(); render();});
+
+
+pintaAdm();
+document.getElementById('go').addEventListener('click',render);
+document.querySelectorAll('input').forEach(el=>el.addEventListener('keydown',
+ e=>{if(e.key==='Enter')render();}));
+render();
+</script></body></html>
